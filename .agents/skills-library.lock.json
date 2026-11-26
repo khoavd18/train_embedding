@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "library": {
+    "id": "data-analyst-skills",
+    "version": "1.7.1",
+    "source_revision": "c0f6e9ffd5b8dfccce60a201ab8eb6f405386b8d",
+    "source_dirty": false,
+    "source_ref": "v1.7.1",
+    "source_path": "D:\\code\\ai_skills"
+  },
+  "targets": [
+    "codex"
+  ],
+  "created_dirs": [
+    ".agents",
+    ".agents/skills"
+  ],
+  "installed_at": "2026-11-26T03:57:16+00:00",
+  "updated_at": "2026-11-26T03:57:16+00:00",
+  "skills": {
+    "cv-dataset-engineer": {
+      "library_version": "1.7.1",
+      "source_revision": "c0f6e9ffd5b8dfccce60a201ab8eb6f405386b8d",
+      "content_hash": "72ee610b0883d8852c47e06ad22e545784ab4a32ed919edd44c461e562e6d9ce",
+      "installed_at": "2026-11-26T03:57:16+00:00",
+      "updated_at": "2026-11-26T03:57:16+00:00",
+      "files": {
+        "SKILL.md": "73c3c2c2be064779a41cb0123df3f611bb92bb3eb4ee778b60ffeceb0428b754",
+        "references/dataset-audit-checklist.md": "8483dd83bf1ae027572a2d0bc37021ee25adfa9cf7938bfa4f766a6f33417b00",
+        "references/split-and-leakage.md": "d04fce5d78e0715f5b1d3deb3ea01a099117a08f96a7577d78ba5c7c51cb3f29",
+        "scripts/audit_cv_dataset.py": "6cae8c37bab30b8e9a3b1164c2897f2d64b8391a77caa5d6349694eaa8bc4ae1"
+      }
+    },
+    "cv-model-training": {
+      "library_version": "1.7.1",
+      "source_revision": "c0f6e9ffd5b8dfccce60a201ab8eb6f405386b8d",
+      "content_hash": "fd8dfadc8695247eecce18916eaf0e08807781865218f14a038002c51054a2e9",
+      "installed_at": "2026-11-26T03:57:16+00:00",
+      "updated_at": "2026-11-26T03:57:16+00:00",
+      "files": {
+        "SKILL.md": "79ecf18ca2281056254d160959a401d92f8231ceee84af07d354308ad8edb7e6",
+        "references/experiment-record-template.md": "b77f0fed9077d533ebb7f2d86525ec472950574d757771e6f89ce471825a6641",
+        "references/training-playbook.md": "75ababe888c96a51c49fe1cba6e760eda6d8d8efc2ef093c248818696db5df7a"
+      }
+    },
+    "ml-model-evaluation": {
+      "library_version": "1.7.1",
+      "source_revision": "c0f6e9ffd5b8dfccce60a201ab8eb6f405386b8d",
+      "content_hash": "19349f00d1928b9d89e2f23b05bc7d443f2dfa7a4bbff36fbb1f36168845ceef",
+      "installed_at": "2026-11-26T03:57:16+00:00",
+      "updated_at": "2026-11-26T03:57:16+00:00",
+      "files": {
+        "SKILL.md": "b1ea762cceb5646235b18c105e64b15102be135b5144a72e26182f3e6bacda57",
+        "references/cv-metrics.md": "825e1516da907730454ae51c3dc8f3977a7b14b1dd36e75d10e696584f6575a6",
+        "references/evaluation-report-template.md": "4072fe151d4b197457c13f2722172467d09dff8c005ba03fbada4590b8b42478",
+        "references/ml-quality-contract.md": "52ea5895eda29d52aa8668764d194f4d5eeb13864821f0e57d60b2efacd42185",
+        "references/tabular-metrics.md": "55f83221783d6feec6b5a9bcf3901a6b5f38831fb760a4e9373c0382d861c7af"
+      }
+    },
+    "cv-inference-deployment": {
+      "library_version": "1.7.1",
+      "source_revision": "c0f6e9ffd5b8dfccce60a201ab8eb6f405386b8d",
+      "content_hash": "6636d544ae303f0dc9b192534be44fe3bba793bce425333f0a2c506f1742660c",
+      "installed_at": "2026-11-26T03:57:16+00:00",
+      "updated_at": "2026-11-26T03:57:16+00:00",
+      "files": {
+        "SKILL.md": "17de82778e8d7ac42b93c64b39da03a26f3c71f25c04b43ea59f27a22eb9385b",
+        "references/benchmarking.md": "77299df77c40a3bdae6db69b53e3e0dc615ef716369813439d1705272e0bcc68",
+        "references/export-parity-checklist.md": "db65419ebef605475b68ec2ab79a8869d8777e28233723d32762a47e1c72ed7d"
+      }
+    }
+  },
+  "instructions": {
+    "AGENTS.md": {
+      "mode": "block",
+      "sha256": "f31ad04a15cb3dc134fb0022fb886df89213619d9f410d8e3088b9867bb483b1",
+      "created_file": true
+    }
+  },
+  "roles": {
+    "ai-engineer-cv": [
+      "cv-dataset-engineer",
+      "cv-model-training",
+      "ml-model-evaluation",
+      "cv-inference-deployment"
+    ]
+  },
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "406f1ab8ff89edd0d2fcfce3ca0b0aa401b4da9964ec0fc0e08ee084c493e9fb"
+  }
+}
