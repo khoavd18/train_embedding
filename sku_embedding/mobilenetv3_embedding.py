@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import copy
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +10,24 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 from torchvision.models import MobileNet_V3_Large_Weights, mobilenet_v3_large
+
+
+MID_FEATURE_BLOCK = 12
+MID_FEATURE_CHANNELS = 112
+
+
+class AvgGeMPool(nn.Module):
+    """Blend signed average pooling with p=3 generalized mean pooling."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.mix = nn.Parameter(torch.zeros(()))
+
+    def forward(self, features: Tensor) -> Tensor:
+        average = F.adaptive_avg_pool2d(features, 1)
+        gem_input = features.float() if features.dtype in (torch.float16, torch.bfloat16) else features
+        gem = gem_input.clamp_min(1e-6).pow(3).mean(dim=(-2, -1), keepdim=True).pow(1 / 3)
+        return torch.lerp(average.to(gem.dtype), gem, self.mix.to(gem.dtype)).to(average.dtype)
 
 
 class MobileNetV3EmbeddingClassifier(nn.Module):
@@ -20,18 +39,30 @@ class MobileNetV3EmbeddingClassifier(nn.Module):
         embedding_dim: int = 256,
         dropout: float = 0.2,
         pretrained: bool = True,
+        *,
+        cosine_scale: float = 0.0,
+        mid_features: bool = False,
+        gem_pooling: bool = False,
     ) -> None:
         super().__init__()
         weights = MobileNet_V3_Large_Weights.IMAGENET1K_V2 if pretrained else None
         base = mobilenet_v3_large(weights=weights)
         self.backbone = base.features
-        self.avgpool = base.avgpool
-        self.feature_dim = base.classifier[0].in_features
+        self.avgpool = AvgGeMPool() if gem_pooling else base.avgpool
+        self.mid_features = mid_features
+        self.gem_pooling = gem_pooling
+        projection = nn.Linear(base.classifier[0].in_features, embedding_dim)
+        if mid_features:
+            # Extend the original initialization without advancing the training RNG.
+            projection.in_features += MID_FEATURE_CHANNELS
+            projection.weight = nn.Parameter(F.pad(projection.weight.detach(), (0, MID_FEATURE_CHANNELS)))
+        self.feature_dim = projection.in_features
         self.embedding_head = nn.Sequential(
-            nn.Linear(self.feature_dim, embedding_dim),
+            projection,
             nn.BatchNorm1d(embedding_dim),
         )
         self.classifier = nn.Sequential(nn.Dropout(dropout), nn.Linear(embedding_dim, num_classes))
+        self.cosine_scale = cosine_scale
         self.embedding_dim = embedding_dim
         self.num_classes = num_classes
         self._backbone_frozen = False
@@ -45,14 +76,35 @@ class MobileNetV3EmbeddingClassifier(nn.Module):
         return self
 
     def forward_features(self, images: Tensor) -> Tensor:
-        features = self.backbone(images)
-        return torch.flatten(self.avgpool(features), 1)
+        if not self.mid_features:
+            return self.avgpool(self.backbone(images)).flatten(1)
+
+        features = images
+        for index, block in enumerate(self.backbone):
+            features = block(features)
+            if index == MID_FEATURE_BLOCK:
+                mid_vector = F.adaptive_avg_pool2d(features, 1).flatten(1)
+        final_vector = self.avgpool(features).flatten(1)
+        return torch.cat((final_vector, mid_vector), dim=1)
+
+    def load_single_scale_weights(self, state_dict: dict[str, Tensor]) -> None:
+        """Initialize a mid-feature model from the original final-block projection."""
+        expanded = copy(state_dict)
+        key = "embedding_head.0.weight"
+        expanded[key] = F.pad(expanded[key], (0, MID_FEATURE_CHANNELS))
+        self.load_state_dict(expanded, strict=True)
 
     def forward(self, images: Tensor) -> tuple[Tensor, Tensor]:
         features = self.forward_features(images)
         projection = self.embedding_head(features)
         embedding = F.normalize(projection, p=2, dim=1)
-        logits = self.classifier(projection)
+        if self.training and self.cosine_scale:
+            # Reuse one classifier weight per SKU and the same dropout as the linear head.
+            classifier_features = F.normalize(self.classifier[0](projection).float(), dim=1)
+            prototypes = F.normalize(self.classifier[1].weight.float(), dim=1)
+            logits = F.linear(classifier_features, prototypes).float() * self.cosine_scale
+        else:
+            logits = self.classifier(projection)
         return logits, embedding
 
     @torch.inference_mode()
@@ -94,6 +146,8 @@ def model_from_checkpoint(checkpoint_path: str | Path, device: torch.device) -> 
         embedding_dim=int(model_config["embedding_dim"]),
         dropout=float(model_config.get("dropout", 0.2)),
         pretrained=False,
+        mid_features=model_config.get("mid_features", False),
+        gem_pooling=model_config.get("gem_pooling", False),
     )
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device).eval()

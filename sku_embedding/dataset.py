@@ -127,25 +127,38 @@ def select_valid_sources(
 def load_splits(
     paths: dict[str, Path], lighting_labels: dict[tuple[str, str], LightingLabel] | None = None,
     *, max_valid_sources_per_sku: int | None = None, selection_lighting: str = "all",
+    file_progress_every: int = 0,
 ) -> tuple[dict[str, list[Sample]], dict]:
     missing = [str(path) for path in paths.values() if not path.is_dir()]
     if missing:
         raise ValueError("Missing data folders:\n  " + "\n  ".join(missing))
 
     order = ("valid", "train", "gallery")
-    inputs = {split: scan_folder(paths[split]) for split in order}
+    inputs = {}
+    for split in order:
+        inputs[split] = scan_folder(paths[split])
+        if file_progress_every:
+            print(f"Preflight | {split} | Found {len(inputs[split]):,} images", flush=True)
+
+    total_files = sum(len(samples) for samples in inputs.values())
+    if file_progress_every:
+        print(f"Preflight | Checking {total_files:,} images for duplicates", flush=True)
     sizes = {sample.path: sample.path.stat().st_size for samples in inputs.values() for sample in samples}
     size_counts = Counter(sizes[sample.path] for samples in inputs.values() for sample in samples)
     hashes: dict[Path, bytes] = {}
     by_digest: dict[bytes, list[tuple[str, Sample]]] = defaultdict(list)
-    for split, samples in inputs.items():
-        for sample in samples:
-            # Files of different sizes cannot be exact duplicates.
-            if size_counts[sizes[sample.path]] <= 1:
-                continue
+    samples_by_split = ((split, sample) for split, samples in inputs.items() for sample in samples)
+    for checked, (split, sample) in enumerate(samples_by_split, 1):
+        # Files of different sizes cannot be exact duplicates.
+        if size_counts[sizes[sample.path]] > 1:
             if sample.path not in hashes:
                 hashes[sample.path] = file_digest(sample.path)
             by_digest[hashes[sample.path]].append((split, sample))
+        if file_progress_every and (checked % file_progress_every == 0 or checked == total_files):
+            print(
+                f"Preflight | Duplicate check {checked:,}/{total_files:,} images ({checked / total_files:.1%})",
+                flush=True,
+            )
     label_conflicts = {
         digest: copies for digest, copies in by_digest.items()
         if len({sample.sku for _, sample in copies}) > 1
@@ -209,9 +222,10 @@ def load_splits(
         counts = Counter(sample.sku for sample in selected)
         splits[split] = selected
         light_counts = Counter(sample.lighting for sample in selected)
-        sku_lights: dict[str, set[str]] = defaultdict(set)
+        sku_lights: dict[str, Counter[str]] = defaultdict(Counter)
         for sample in selected:
-            sku_lights[sample.sku].add(sample.lighting)
+            sku_lights[sample.sku][sample.lighting] += 1
+        pair_counts = [min(lights["neutral"], lights["store_led"]) for lights in sku_lights.values()]
         report[split] = {
             "path": str(root),
             "input_images": len(samples),
@@ -224,7 +238,8 @@ def load_splits(
             "outside_selected_validation_view": outside_valid_view,
             "source_families_shared_with_valid": len(shared_families),
             "images_by_lighting": {condition: light_counts[condition] for condition in LIGHTING_CONDITIONS},
-            "skus_with_neutral_and_store_led": sum({"neutral", "store_led"} <= lights for lights in sku_lights.values()),
+            "skus_with_neutral_and_store_led": sum(count > 0 for count in pair_counts),
+            "cross_light_pair_capacity": sum(pair_counts),
         }
 
     gallery_codes = set(report["gallery"]["images_per_sku"])

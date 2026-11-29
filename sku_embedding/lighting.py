@@ -8,7 +8,18 @@ from pathlib import Path, PurePosixPath
 
 
 LIGHTING_CONDITIONS = ("unknown", "neutral", "store_led")
+LIGHTING_TO_INDEX = {name: index for index, name in enumerate(LIGHTING_CONDITIONS)}
 SPLIT_KEYS = {"cropped_dataset": "train", "train": "train", "gallery": "gallery", "valid": "valid"}
+LED_AUG_PROFILES = ("none", "mild", "shelf_led")
+
+
+def resolve_led_aug_profile(led_augmentation: bool = False, led_aug_profile: str | None = None) -> str:
+    """Resolve CLI LED flags while keeping legacy --led-augmentation mapped to mild."""
+    if led_aug_profile is None:
+        return "mild" if led_augmentation else "none"
+    if led_augmentation and led_aug_profile == "none":
+        raise ValueError("--led-augmentation cannot be combined with --led-aug-profile none.")
+    return led_aug_profile
 
 
 @dataclass(frozen=True)

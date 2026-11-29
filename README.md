@@ -138,6 +138,25 @@ Biến thiên này là mô phỏng đơn giản. Dùng ảnh LED thật để ki
 Báo cáo Recall có các nhóm riêng theo ánh sáng. `--select-on store_led` chọn checkpoint theo
 Recall@1 macro của ảnh kệ LED có gallery tham chiếu.
 
+### Train theo cặp ảnh cùng SKU dưới hai điều kiện sáng
+
+`--cross-light-weight` thêm loss giảm khoảng cách cosine giữa ảnh `neutral` và `store_led`
+của cùng SKU. Model vẫn học phân loại SKU, giữ đầu ra 256 chiều và nhận một crop khi suy luận.
+Hai ảnh có thể từ các lần chụp khác nhau nếu cùng `item-code` và điều kiện sáng đã được xác nhận.
+
+Preflight báo số SKU có hai loại ảnh và `train.cross_light_pair_capacity`, số cặp tối đa
+khi mỗi ảnh chỉ được dùng một lần trong các batch cặp ánh sáng của một epoch. Ảnh chỉ có một
+loại ánh sáng vẫn đi qua các batch train thông thường.
+
+```powershell
+python .\train.py --data-root $DataRoot --config-dir $ConfigDir --cross-light-weight 0.2 --preflight
+```
+
+Để thử, giữ `--cross-light-weight 0.2` và đặt `--lookalike-weight 0 --keyword-weight 0`.
+So với một run cùng dữ liệu, cùng seed và `--cross-light-weight 0`, giá trị mặc định.
+Dùng ảnh LED đã xác nhận SKU từ phiên chụp riêng để so Recall@1 trong brand và giữ một tập
+ảnh ánh sáng thường để kiểm tra chất lượng ở điều kiện đó.
+
 ## Nhãn hỗ trợ
 
 Project tự đọc `lookalike_groups.json` và `keyword_labels.json` trong `--config-dir`.
@@ -148,7 +167,38 @@ Project tự đọc `lookalike_groups.json` và `keyword_labels.json` trong `--c
   SKU có nhãn tương ứng. Các SKU khác vẫn được train qua loss phân loại SKU.
 
 Dùng `--lookalike-groups` hoặc `--keyword-labels` để trỏ đến file khác.
-Đặt `--lookalike-weight 0 --keyword-weight 0` để chạy baseline phân loại SKU.
+Đặt `--lookalike-weight 0 --keyword-weight 0 --cross-light-weight 0` để chạy baseline phân loại SKU.
+
+## Thử đầu phân loại cosine
+
+`--cosine-scale 60` dùng cosine softmax lúc train, với một vector lớp cho mỗi SKU.
+Đầu này chuẩn hóa vector sau dropout và trọng số lớp, rồi nhân cosine với hệ số đã chọn.
+`--cosine-scale 0` chọn đầu tuyến tính. Khi bỏ qua tham số, `--resume` lấy hệ số từ
+checkpoint. Lượt train mới hoặc checkpoint cũ dùng mặc định 0.
+
+So hai lượt xuất phát từ cùng checkpoint, với cùng dữ liệu, augmentation, seed và
+số bước train. Chấm embedding của checkpoint đã train bằng `evaluate_checkpoint.py`.
+
+## Thử đặc trưng từ block 12
+
+`--mid-features` lấy trung bình không gian ở block 12 và block cuối của MobileNetV3.
+Hai vector được nối thành đầu vào 1.072 chiều của phép chiếu về embedding 256 chiều.
+Khi bắt đầu từ checkpoint chỉ dùng block cuối, các trọng số cũ được nạp, 112 cột
+mới được khởi tạo bằng 0 và optimizer được khởi tạo lại. Khi resume checkpoint đã
+có nhánh block 12, trainer và evaluator đọc cấu hình từ checkpoint.
+
+Để đo riêng tác động của nhánh, dùng cùng checkpoint khởi đầu và cùng tham số train.
+Chấm `last_checkpoint.pth` của hai lượt ở cùng epoch bằng `evaluate_checkpoint.py`.
+
+## Thử GeM pooling
+
+`--gem-pooling` pha AvgPool với GeM (`p=3`) ở block cuối. Hệ số `GeM mix` bắt đầu
+bằng 0 nên đầu ra lúc khởi tạo giống AvgPool. Sau mỗi bước optimizer, hệ số được
+giới hạn trong khoảng 0 đến 1. Log cuối epoch và `metrics.json` ghi giá trị này.
+
+Khi thêm GeM lúc resume, trainer nạp trọng số cũ và khởi tạo lại optimizer. Lần
+resume sau dùng cấu hình GeM trong checkpoint. Để đo riêng tác động của GeM, giữ
+cùng cấu hình train và chấm `last_checkpoint.pth` của hai lượt ở cùng epoch.
 
 ## Train trên GPU
 
@@ -167,7 +217,76 @@ cùng cách resize. Build lại gallery và `brand_index.pt` khi đổi checkpoi
 `--validate-every 3` giảm số lần tạo lại embedding gallery. Lần đánh giá diễn ra ở epoch
 đầu, mỗi bội số của 3 và epoch cuối. Checkpoint được chọn từ các epoch đã đánh giá.
 
+Khi chạy trong terminal, thanh tiến độ kiểu YOLO hiển thị epoch, VRAM, loss, kích
+thước ảnh, số batch và ETA. Gallery và validation có thanh riêng. Mặc định cập
+nhật các giá trị loss mỗi 50 batch. Khi chuyển hướng đầu ra vào file, chương trình
+ghi các dòng tiến độ thay cho thanh. Dùng `--log-every 25` để cập nhật thường hơn
+hoặc `--log-every 0` để chỉ giữ log tóm tắt.
+
+Sau mỗi lần validation, log báo Macro R@1 và R@5, số crop có tham chiếu, cùng
+Macro R@1 và số crop của nhóm lookalike và LED. Dòng Best ghi epoch được chọn và
+phạm vi dùng để xếp hạng checkpoint.
+
 Để chạy thử một epoch khi server chưa có trọng số ImageNet, thêm `--epochs 1 --from-scratch` và dùng tên run khác. Nếu GPU thiếu bộ nhớ, dùng `--batch-size 16`. Nếu server chỉ có CPU, chạy với `--device cpu`.
+
+## Tiếp tục train sau khi dừng
+
+Dùng lại cấu hình của run trước, thêm `--resume` và đặt tên run mới. `--epochs`
+là số epoch đích tính từ đầu. Ví dụ checkpoint đã lưu epoch 12 sẽ tiếp tục từ
+epoch 13 khi chạy lệnh sau.
+
+```bash
+python train.py --data-root "$DATA_ROOT" --config-dir "$CONFIG_DIR" --run-name sku_v1_resume --device cuda --epochs 30 --resume runs/sku_v1/last_checkpoint.pth
+```
+
+`last_checkpoint.pth` cập nhật sau mỗi epoch và lưu cả trạng thái optimizer.
+Nếu run cũ chỉ có `best_model.pth`, truyền đường dẫn file đó cho `--resume`.
+Lần chạy tiếp sẽ dùng trọng số ở epoch ghi trong file và khởi tạo optimizer mới.
+
+## Fine-tune khi bổ sung dữ liệu hoặc keyword
+
+Dùng `--finetune CHECKPOINT` để bắt đầu một run mới từ trọng số đã học. Khác với
+`--resume`, chế độ này đếm epoch từ 1, khởi tạo optimizer mới và không mang theo
+lịch sử hoặc điểm best của bộ validation cũ. `--epochs 5` nghĩa là thêm 5 epoch
+trong run mới. `--head-epochs` điều khiển số epoch warm-up của run mới.
+
+Giữ nguyên mapping SKU và kích thước ảnh của checkpoint. Nếu thêm keyword,
+giữ nguyên thứ tự toàn bộ từ cũ rồi nối từ mới vào cuối vocabulary. Trainer sao
+chép các hàng weight/bias cũ sang keyword head lớn hơn; các hàng mới giữ khởi tạo
+ban đầu. Ví dụ 200 → 221 từ giữ nguyên 200 hàng đã học và thêm 21 hàng mới.
+Không chấp nhận xóa, đổi tên hoặc đảo thứ tự từ. `--resume` vẫn yêu cầu vocabulary
+giống hệt checkpoint; không dùng đồng thời `--resume` và `--finetune`.
+
+Có thể kiểm tra dữ liệu và khả năng chuyển keyword head bằng lệnh chỉ đọc sau;
+`--preflight` không chạy train hoặc tạo run:
+
+```bash
+python train.py --data-root "$DATA_ROOT" --config-dir "$CONFIG_DIR" --image-size 320 --finetune runs/sku_v1/best_model.pth --preflight
+```
+
+## Chuẩn bị dữ liệu trên Ubuntu/WSL
+
+Với ba thư mục có sẵn trên server, có thể tạo một view bằng symlink để giữ nguyên
+ảnh và thư mục gốc. Nếu đã xác minh một mã SKU ở `valid` bị ghi sai, đặt mapping
+`{"mã_cũ_8_chữ_số": "mã_đúng_8_chữ_số"}` trong một JSON riêng ngoài Git.
+Mã đúng phải có sẵn ở cả train và gallery; công cụ không tự đoán nhãn, không gộp
+thư mục và không ghi đè view đã tồn tại. Chạy công cụ bằng Python trong Ubuntu/WSL.
+
+```bash
+python3 prepare_server_data.py --data-root "$DATA_ROOT" --output-root "$VIEW_ROOT" --valid-sku-aliases "$CONFIG_DIR/valid_sku_aliases.json"
+python3 train.py --data-root "$VIEW_ROOT" --config-dir "$CONFIG_DIR" --max-valid-sources-per-sku 3 --image-size 320 --preflight > "$VIEW_ROOT/preflight.json"
+```
+
+Kiểm tra báo cáo mới trước khi train vì sửa mã có thể thay đổi số ảnh được giữ lại.
+`--max-valid-sources-per-sku 3` giữ tối đa ba nguồn ảnh khác nhau cho mỗi SKU để
+validation, đồng thời loại ảnh train/gallery chung nguồn với phần valid đã chọn.
+Đây là một validation view nhỏ; không coi toàn bộ folder `valid` gốc là test
+độc lập sau khi train bằng view này. Preflight không xác minh nhãn ảnh bằng mắt.
+
+Một model mới cho tập SKU khác dùng khởi tạo ImageNet mặc định. `--resume` và
+`--finetune` yêu cầu mapping SKU giống checkpoint; không dùng chúng để đổi số lớp.
+Các file lookalike, keyword, brand và lighting là dữ liệu riêng, không được tải
+xuống qua `git pull`. Trỏ `--config-dir` tới thư mục đang giữ chúng trên server.
 
 ## Kết quả
 
@@ -176,8 +295,9 @@ Mỗi run tạo một thư mục trong `runs/`.
 | Tệp | Nội dung |
 | --- | --- |
 | `best_model.pth` | Checkpoint có Recall@1 macro cao nhất theo phạm vi validation đã chọn |
+| `last_checkpoint.pth` | Trọng số và trạng thái train ở cuối epoch gần nhất để chạy tiếp |
 | `class_mapping.json` | Mapping mã SKU và tên thư mục train sang chỉ số lớp |
-| `metrics.json` | Độ phủ gallery, từng thành phần loss và Recall toàn bộ tập có tham chiếu lẫn nhóm lookalike |
+| `metrics.json` | Độ phủ gallery, từng thành phần loss, Recall toàn tập và số crop được chấm trong các nhóm lookalike và ánh sáng |
 
 Mỗi SKU được xếp hạng theo điểm cosine cao nhất trong các ảnh gallery của SKU đó. Recall macro cho các SKU có ảnh truy vấn trọng số bằng nhau. Khi gallery có ít hơn năm SKU, Recall@5 dùng toàn bộ số SKU hiện có. Vì `valid` được dùng để chọn checkpoint, muốn đo kết quả cuối cần một tập test độc lập.
 
@@ -186,6 +306,8 @@ Mỗi SKU được xếp hạng theo điểm cosine cao nhất trong các ảnh 
 `evaluate_checkpoint.py` dùng kích thước ảnh trong checkpoint và dựng lại tập validation
 theo tùy chọn đã lưu. Bảng `sku_brands.json` trong `--config-dir` cần bao phủ các SKU của
 gallery đang chấm. Có thể truyền bảng khác bằng `--brand-map`.
+
+Dùng `--gallery-dir $GalleryDir` khi chấm bộ ảnh tham chiếu khác trên cùng `valid`.
 
 ```powershell
 python -u -B evaluate_checkpoint.py --checkpoint runs/sku_v1/best_model.pth --data-root $DataRoot --config-dir $ConfigDir --device cuda --workers 4

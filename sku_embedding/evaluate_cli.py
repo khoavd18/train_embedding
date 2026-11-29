@@ -23,6 +23,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True, type=Path)
     parser.add_argument("--data-root", required=True, type=Path)
+    parser.add_argument("--gallery-dir", type=Path, help="Override <data-root>/gallery for this evaluation.")
     parser.add_argument("--config-dir", type=Path, default=PROJECT_ROOT,
                         help="Directory with sku_brands.json and optional evaluation labels (default: project root).")
     parser.add_argument("--brand-map", type=Path, help="Override <config-dir>/sku_brands.json.")
@@ -55,7 +56,7 @@ def main() -> None:
     policy = config["dataset"].get("validation_policy", {})
     paths = {
         "train": (args.data_root / "cropped_dataset").resolve(),
-        "gallery": (args.data_root / "gallery").resolve(),
+        "gallery": (args.gallery_dir or args.data_root / "gallery").resolve(),
         "valid": (args.data_root / "valid").resolve(),
     }
     print("Checking the dataset and reconstructing the validation selection from the checkpoint.", flush=True)
@@ -85,10 +86,14 @@ def main() -> None:
     model = MobileNetV3EmbeddingClassifier(
         len(checkpoint["class_to_idx"]), config["model"]["embedding_dim"],
         dropout=config["model"].get("dropout", 0.2), pretrained=False,
+        mid_features=config["model"].get("mid_features", False),
+        gem_pooling=config["model"].get("gem_pooling", False),
     )
     model.load_state_dict(checkpoint["model_state_dict"], strict=True)
     model.to(device)
     args.led_augmentation = False
+    args.led_aug_profile = "none"
+    args.synthetic_led_consistency_weight = 0.0
     gallery_loader = make_loader(splits["gallery"], gallery_to_idx, args, device, image_size=image_size)
     valid_loader = make_loader(
         covered_valid, gallery_to_idx, args, device, return_lighting=True, image_size=image_size,
@@ -101,9 +106,15 @@ def main() -> None:
         sku for group in supervision.groups if len(gallery_to_idx.keys() & set(group)) >= 2 for sku in group
     }
     for scores in (full, same_brand):
-        recalls = [row["recall_at_1"] for sku, row in scores["per_sku"].items() if sku in lookalike_skus]
-        scores["lookalike_skus_evaluated"] = len(recalls)
-        scores["lookalike_macro_recall_at_1"] = sum(recalls) / len(recalls) if recalls else None
+        rows = [row for sku, row in scores["per_sku"].items() if sku in lookalike_skus]
+        scores["lookalike_skus_evaluated"] = len(rows)
+        scores["lookalike_queries_evaluated"] = sum(row["queries"] for row in rows)
+        scores["lookalike_macro_recall_at_1"] = (
+            sum(row["recall_at_1"] for row in rows) / len(rows) if rows else None
+        )
+        scores["lookalike_macro_recall_at_3"] = (
+            sum(row["recall_at_3"] for row in rows) / len(rows) if rows else None
+        )
     by_brand: dict[str, list[str]] = defaultdict(list)
     for sku in same_brand["per_sku"]:
         by_brand[eval_brands[sku]].append(sku)
@@ -112,7 +123,9 @@ def main() -> None:
             "skus_with_queries": len(skus),
             "queries": sum(full["per_sku"][sku]["queries"] for sku in skus),
             "full_gallery_macro_recall_at_1": sum(full["per_sku"][sku]["recall_at_1"] for sku in skus) / len(skus),
+            "full_gallery_macro_recall_at_3": sum(full["per_sku"][sku]["recall_at_3"] for sku in skus) / len(skus),
             "same_brand_macro_recall_at_1": sum(same_brand["per_sku"][sku]["recall_at_1"] for sku in skus) / len(skus),
+            "same_brand_macro_recall_at_3": sum(same_brand["per_sku"][sku]["recall_at_3"] for sku in skus) / len(skus),
         }
         for brand, skus in sorted(by_brand.items())
     }
@@ -131,7 +144,11 @@ def main() -> None:
     result = {
         "checkpoint": str(args.checkpoint.resolve()),
         "image_size": image_size,
+        "mid_features": model.mid_features,
+        "gem_pooling": model.gem_pooling,
+        "gem_mix": model.avgpool.mix.item() if model.gem_pooling else 0.0,
         "epoch": checkpoint["epoch"],
+        "gallery_dir": str(paths["gallery"]),
         "gallery_images": len(splits["gallery"]),
         "validation_policy": data["validation_policy"],
         "validation_coverage": data["validation_coverage"],
@@ -142,7 +159,18 @@ def main() -> None:
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     write_json(output, result)
-    print(f"Full-gallery R@1: {full['macro_recall_at_1']:.2%} | Same-brand R@1: {same_brand['macro_recall_at_1']:.2%}", flush=True)
+    print(
+        f"Full-gallery R@1: {full['macro_recall_at_1']:.2%} | R@3: {full['macro_recall_at_3']:.2%} | "
+        f"Same-brand R@1: {same_brand['macro_recall_at_1']:.2%} | R@3: {same_brand['macro_recall_at_3']:.2%}",
+        flush=True,
+    )
+    if same_brand["lookalike_macro_recall_at_1"] is not None:
+        print(
+            f"Lookalike ({same_brand['lookalike_skus_evaluated']} SKUs) "
+            f"Full-gallery R@1/R@3: {full['lookalike_macro_recall_at_1']:.2%} / {full['lookalike_macro_recall_at_3']:.2%} | "
+            f"Same-brand R@1/R@3: {same_brand['lookalike_macro_recall_at_1']:.2%} / {same_brand['lookalike_macro_recall_at_3']:.2%}",
+            flush=True,
+        )
     print(f"Report: {output}", flush=True)
 
 

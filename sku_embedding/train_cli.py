@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .dataset import load_splits
 from .files import PROJECT_ROOT, sidecar_path
-from .lighting import load_lighting_labels
+from .lighting import LED_AUG_PROFILES, load_lighting_labels, resolve_led_aug_profile
 from .supervision import load_supervision
 
 
@@ -26,16 +26,37 @@ def main() -> None:
     parser.add_argument("--keyword-labels", type=Path, help="Override <config-dir>/keyword_labels.json.")
     parser.add_argument("--lighting-manifest", type=Path, help="CSV with split, image_path, lighting and optional capture_id.")
     parser.add_argument("--led-augmentation", action="store_true", help="Use mild color casts with no random hue rotation.")
+    parser.add_argument("--led-aug-profile", choices=LED_AUG_PROFILES,
+                        help="LED simulation profile during training (default: mild with --led-augmentation, else none).")
     parser.add_argument("--select-on", choices=("all", "store_led"), default="all", help="Validation lighting scope for checkpoint selection.")
     parser.add_argument("--lookalike-weight", type=float, default=0.2)
     parser.add_argument("--keyword-weight", type=float, default=0.3)
+    parser.add_argument("--cosine-scale", type=float,
+                        help="Scale for the cosine SKU classifier. Use 0 for the linear head. "
+                             "By default reuse the checkpoint setting or use 0.")
+    parser.add_argument("--mid-features", action="store_true",
+                        help="Pool block 12 alongside the final block. Resume inherits the mode from the checkpoint.")
+    parser.add_argument("--gem-pooling", action="store_true",
+                        help="Blend average pooling with GeM on the final block. Resume inherits the checkpoint mode.")
+    parser.add_argument("--cross-light-weight", type=float, default=0.0,
+                        help="Pull same-SKU neutral/LED embeddings together (default: 0, disabled).")
+    parser.add_argument("--synthetic-led-consistency-weight", type=float, default=0.0,
+                        help="Pull clean and synthetic LED embeddings from the same crop together (default: 0, disabled).")
     parser.add_argument("--preflight", action="store_true", help="Report SKU coverage and validation overlap.")
     parser.add_argument("--max-valid-sources-per-sku", type=int,
                         help="Evaluate up to this many distinct source images per SKU from the existing valid folder.")
     parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "runs")
     parser.add_argument("--run-name", help="Name for a new training run.")
-    parser.add_argument("--epochs", type=int, default=30)
+    initialization = parser.add_mutually_exclusive_group()
+    initialization.add_argument("--resume", type=Path, help="Continue the same run with its original keyword vocabulary.")
+    initialization.add_argument("--finetune", type=Path,
+                                help="Start a new run from model weights, resetting epochs/optimizer/best score; "
+                                     "allow keywords appended after the checkpoint vocabulary.")
+    parser.add_argument("--epochs", type=int, default=30,
+                        help="Total target epoch for --resume; number of new epochs for --finetune.")
     parser.add_argument("--validate-every", type=int, default=1, help="Validate at this interval, plus the first and last epochs.")
+    parser.add_argument("--log-every", type=int, default=50,
+                        help="Refresh losses and plain logs every N batches (default: 50, 0 disables progress).")
     parser.add_argument("--head-epochs", type=int, default=3, help="Warm-up epochs for ImageNet weights.")
     parser.add_argument("--image-size", type=int, default=320, help="Square embedding input size in pixels (default: 320).")
     parser.add_argument("--batch-size", type=int, default=32)
@@ -45,13 +66,35 @@ def main() -> None:
     parser.add_argument("--from-scratch", action="store_true", help="Initialize without ImageNet weights.")
     args = parser.parse_args()
 
+    initialization_path = args.resume or args.finetune
+    if initialization_path is not None:
+        if args.from_scratch:
+            parser.error("--from-scratch cannot be combined with --resume or --finetune.")
+        initialization_path = initialization_path.resolve()
+        if not initialization_path.is_file():
+            parser.error(f"Initialization checkpoint does not exist: {initialization_path}")
+        if args.resume is not None:
+            args.resume = initialization_path
+        else:
+            args.finetune = initialization_path
     if not args.config_dir.is_dir():
         parser.error(f"Configuration directory does not exist: {args.config_dir}")
-    weights = (args.lookalike_weight, args.keyword_weight)
+    try:
+        args.led_aug_profile = resolve_led_aug_profile(args.led_augmentation, args.led_aug_profile)
+    except ValueError as error:
+        parser.error(str(error))
+    args.led_augmentation = args.led_aug_profile != "none"
+    weights = (args.lookalike_weight, args.keyword_weight, args.cross_light_weight, args.synthetic_led_consistency_weight)
     if any(not math.isfinite(weight) or weight < 0 for weight in weights):
         parser.error("Auxiliary loss weights must be finite and nonnegative.")
+    if args.cosine_scale is not None and (not math.isfinite(args.cosine_scale) or args.cosine_scale < 0):
+        parser.error("--cosine-scale must be finite and nonnegative.")
+    if args.synthetic_led_consistency_weight and args.led_aug_profile == "none":
+        parser.error("--synthetic-led-consistency-weight requires --led-aug-profile shelf_led or mild.")
     if args.validate_every < 1:
         parser.error("--validate-every must be at least one.")
+    if args.log_every < 0:
+        parser.error("--log-every must be nonnegative.")
     if args.image_size < 1:
         parser.error("--image-size must be positive.")
     if args.max_valid_sources_per_sku is not None and args.max_valid_sources_per_sku < 1:
@@ -73,11 +116,15 @@ def main() -> None:
     lookalike_path = sidecar_path(args.lookalike_groups, args.config_dir, "lookalike_groups.json")
     keyword_path = sidecar_path(args.keyword_labels, args.config_dir, "keyword_labels.json")
     lighting_path = sidecar_path(args.lighting_manifest, args.config_dir, "lighting.csv")
+    show_progress = not args.preflight and args.log_every > 0
     try:
         supervision = load_supervision(lookalike_path, keyword_path)
+        if show_progress:
+            print("Preflight | Scanning cropped_dataset, gallery and valid", flush=True)
         splits, report = load_splits(
             paths, load_lighting_labels(lighting_path),
             max_valid_sources_per_sku=args.max_valid_sources_per_sku, selection_lighting=args.select_on,
+            file_progress_every=5_000 if show_progress else 0,
         )
     except (OSError, ValueError) as error:
         parser.error(str(error))
@@ -86,6 +133,10 @@ def main() -> None:
     report["selection_scope"] = args.select_on
     if args.select_on == "store_led" and not report["validation_coverage"]["covered_queries_by_lighting"]["store_led"]:
         report["training_blockers"].append("Store LED selection needs labeled valid images with gallery references.")
+    if args.cross_light_weight and not report["train"]["cross_light_pair_capacity"]:
+        report["training_blockers"].append(
+            "Cross-light loss needs at least one training SKU with both neutral and store_led labels in the lighting manifest."
+        )
     counts = report["train"]["images_per_sku"]
     report["supervision"] = {
         "lookalike_groups_path": str(lookalike_path) if lookalike_path else None,
@@ -96,8 +147,45 @@ def main() -> None:
         "keyword_vocabulary_size": len(supervision.vocabulary),
         "training_skus_with_keywords": len(set(counts) & supervision.keywords.keys()),
         "keyword_weight": args.keyword_weight,
+        "cosine_scale": args.cosine_scale,
+        "cross_light_weight": args.cross_light_weight,
+        "led_aug_profile": args.led_aug_profile,
+        "synthetic_led_consistency_weight": args.synthetic_led_consistency_weight,
     }
     if args.preflight:
+        if initialization_path is not None:
+            try:
+                from torch import nn
+                from .checkpoints import load_for_finetune, load_for_resume, restore_keyword_head
+
+                labels = {}
+                for sample in splits["train"]:
+                    labels.setdefault(sample.sku, sample.label)
+                item_codes = {sku: index for index, sku in enumerate(counts)}
+                mapping = {
+                    "class_to_idx": {labels[sku]: index for sku, index in item_codes.items()},
+                    "item_code_to_idx": item_codes,
+                }
+                if args.finetune is not None:
+                    source = load_for_finetune(initialization_path, mapping, image_size=args.image_size)
+                else:
+                    source = load_for_resume(
+                        initialization_path, mapping, epochs=args.epochs, image_size=args.image_size,
+                        validation_policy=report["validation_policy"],
+                    )
+                use_keywords = args.keyword_weight > 0 and supervision.vocabulary and set(counts) & supervision.keywords.keys()
+                keyword_head = nn.Linear(source["config"]["model"]["embedding_dim"], len(supervision.vocabulary)) if use_keywords else None
+                transfer = restore_keyword_head(
+                    keyword_head, source, supervision.vocabulary, allow_expansion=args.finetune is not None,
+                )
+                report["initialization"] = {
+                    "mode": "finetune" if args.finetune is not None else "resume",
+                    "checkpoint": str(initialization_path), "source_epoch": source["epoch"],
+                    "first_epoch": 1 if args.finetune is not None else source["epoch"] + 1,
+                    "keyword_transfer": transfer, "training_started": False,
+                }
+            except (OSError, ValueError, RuntimeError, KeyError, ModuleNotFoundError) as error:
+                report["training_blockers"].append(f"Checkpoint initialization: {error}")
         print(json.dumps(report, ensure_ascii=False, indent=2))
         raise SystemExit(2 if report["training_blockers"] else 0)
     if report["training_blockers"]:
