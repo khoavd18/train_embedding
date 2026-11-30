@@ -6,13 +6,16 @@ PYTHON="${PYTHON:-python3}"
 DATA_ROOT="${DATA_ROOT:-/home/pot/sku_detection_project}"
 OUT_DIR="${OUT_DIR:-/home/pot/train_embedding/runs}"
 CONFIG_DIR="${CONFIG_DIR:-$REPO_ROOT}"
-BATCH_SIZE="${BATCH_SIZE:-64}"
-WORKERS="${WORKERS:-8}"
+BATCH_SIZE="${BATCH_SIZE:-32}"
+WORKERS="${WORKERS:-0}"
+EVAL_WORKERS="${EVAL_WORKERS:-0}"
+PREFETCH_FACTOR="${PREFETCH_FACTOR:-1}"
 MODE="${1:-preflight}"
 cd -- "$REPO_ROOT"
 
 common=(--data-root "$DATA_ROOT" --config-dir "$CONFIG_DIR"
   --image-size 320 --batch-size "$BATCH_SIZE" --workers "$WORKERS"
+  --eval-workers "$EVAL_WORKERS" --prefetch-factor "$PREFETCH_FACTOR" --no-pin-memory --no-persistent-workers
   --backbone-lr 1e-4 --head-lr 1e-3 --lr-scheduler cosine --min-lr-ratio 0.05
   --led-aug-profile shelf_led --synthetic-led-consistency-weight 0.2
   --cross-light-weight 0 --lookalike-weight 0.2 --keyword-weight 0.3
@@ -38,7 +41,8 @@ case "$MODE" in
     report="${EVAL_OUTPUT:-$OUT_DIR/eval_full_$(date +%Y%m%d_%H%M%S).json}"
     command=("$PYTHON" -u -B evaluate_checkpoint.py --checkpoint "$2"
       --data-root "$DATA_ROOT" --config-dir "$CONFIG_DIR" --full-validation
-      --batch-size "$BATCH_SIZE" --workers "$WORKERS" --device cuda --output "$report")
+      --batch-size "$BATCH_SIZE" --workers "$EVAL_WORKERS" --prefetch-factor "$PREFETCH_FACTOR"
+      --no-pin-memory --no-persistent-workers --device cuda --output "$report")
     ;;
   *) printf 'Modes: preflight | smoke | train_full | train_baseline | eval_full <checkpoint>\n' >&2; exit 2 ;;
 esac

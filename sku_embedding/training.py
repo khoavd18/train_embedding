@@ -30,6 +30,7 @@ from .dataset import Sample
 from .evaluation import evaluate
 from .files import write_json
 from .lighting import LED_AUG_PROFILES, LIGHTING_TO_INDEX, resolve_led_aug_profile
+from .loader_options import loader_worker_options
 from .lr_schedule import (
     DEFAULT_BACKBONE_LR,
     DEFAULT_HEAD_LR,
@@ -268,11 +269,7 @@ def make_loader(
         return_lighting=return_lighting or use_cross_light_batches,
     )
     batch_size = min(args.batch_size, len(dataset))
-    worker_options = {
-        "num_workers": args.workers,
-        "pin_memory": device.type == "cuda",
-        "persistent_workers": args.workers > 0,
-    }
+    worker_options = loader_worker_options(args, device, training=training)
     # BatchNorm in the projection head requires at least two training examples.
     drop_last = training and len(dataset) % batch_size == 1
     use_lookalike_batches = training and batch_size >= 4 and bool(lookalike_groups)
@@ -547,6 +544,13 @@ def train(
           f"Covered validation queries: {len(covered_valid)}/{len(splits['valid'])}", flush=True)
     print(f"LED | Profile {led_aug_profile} | Dual-view {use_dual_led_views} | "
           f"Synthetic consistency weight {consistency_weight} | Cross-light weight {args.cross_light_weight}", flush=True)
+    loader_config = {"train": loader_worker_options(args, device, training=True),
+                     "eval": loader_worker_options(args, device, training=False)}
+    print(f"Loader | Train workers {loader_config['train']['num_workers']}"
+          f" | Eval workers {loader_config['eval']['num_workers']}"
+          f" | Pin memory {loader_config['train']['pin_memory']}"
+          f" | Persistent train workers {loader_config['train']['persistent_workers']}"
+          f" | Prefetch {loader_config['train'].get('prefetch_factor', 'off')}", flush=True)
     sku_head = f"cosine (scale {cosine_scale:g})" if cosine_scale else "linear"
     print(f"SKU classifier | {sku_head}", flush=True)
     embedding_dim = model_config["embedding_dim"]
@@ -678,6 +682,7 @@ def train(
                      "cross_light_weight": args.cross_light_weight,
                      "backbone_lr": backbone_lr, "head_lr": head_lr,
                      "lr_scheduler": lr_scheduler_name, "min_lr_ratio": min_lr_ratio,
+                     "loader": loader_config,
                      "validate_every": args.validate_every, "selection_lighting": args.select_on},
     }
 

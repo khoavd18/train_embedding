@@ -12,6 +12,7 @@ from pathlib import Path
 from .dataset import load_splits
 from .files import PROJECT_ROOT, sidecar_path
 from .lighting import LED_AUG_PROFILES, load_lighting_labels, resolve_led_aug_profile
+from .loader_options import add_loader_options
 from .lr_schedule import DEFAULT_BACKBONE_LR, DEFAULT_HEAD_LR, DEFAULT_MIN_LR_RATIO, LR_SCHEDULERS
 from .supervision import load_supervision
 
@@ -79,11 +80,14 @@ def main() -> None:
     parser.add_argument("--image-size", type=int, default=320, help="Square embedding input size in pixels (default: 320).")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--workers", type=int, default=0)
+    add_loader_options(parser, training=True)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
     parser.add_argument("--from-scratch", action="store_true", help="Initialize without ImageNet weights.")
     args = parser.parse_args()
     args._provided_cli_options = _provided_cli_options()
+    if min(args.workers, args.eval_workers) < 0 or args.prefetch_factor < 1:
+        parser.error("Workers must be nonnegative and --prefetch-factor must be positive.")
 
     initialization_path = args.resume or args.finetune
     if initialization_path is not None:
@@ -156,6 +160,9 @@ def main() -> None:
         for warning in report.get("warnings", []):
             print(f"Warning | {warning}", flush=True)
     report["image_size"] = args.image_size
+    report["loader"] = {"train_workers": args.workers, "eval_workers": args.eval_workers,
+                        "prefetch_factor": args.prefetch_factor if args.workers else None,
+                        "pin_memory": args.pin_memory, "persistent_train_workers": args.persistent_workers and args.workers > 0}
     report["selection_scope"] = args.select_on
     if args.select_on == "store_led" and not report["validation_coverage"]["covered_queries_by_lighting"]["store_led"]:
         report["training_blockers"].append("Store LED selection needs labeled valid images with gallery references.")

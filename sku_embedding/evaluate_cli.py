@@ -15,6 +15,7 @@ from .dataset import load_splits
 from .evaluation import evaluate
 from .files import PROJECT_ROOT, sidecar_path, write_json
 from .lighting import load_lighting_labels
+from .loader_options import add_loader_options
 from .mobilenetv3_embedding import MobileNetV3EmbeddingClassifier
 from .supervision import load_supervision
 from .training import make_loader
@@ -34,8 +35,11 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--workers", type=int, default=0)
+    add_loader_options(parser)
     parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
     args = parser.parse_args()
+    if args.prefetch_factor < 1:
+        parser.error("--prefetch-factor must be positive.")
     if not args.config_dir.is_dir():
         parser.error(f"Configuration directory does not exist: {args.config_dir}")
     brand_path = sidecar_path(args.brand_map, args.config_dir, "sku_brands.json")

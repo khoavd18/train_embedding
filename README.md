@@ -302,7 +302,7 @@ không cần OpenCV hoặc pandas.
 export PYTHON=python3
 export DATA_ROOT=/home/pot/sku_detection_project
 export OUT_DIR=/home/pot/train_embedding/runs
-export BATCH_SIZE=64 WORKERS=8
+export BATCH_SIZE=32 WORKERS=0 EVAL_WORKERS=0
 bash scripts/run_server_train.sh preflight
 bash scripts/run_server_train.sh smoke
 bash scripts/run_server_train.sh train_full
@@ -318,7 +318,7 @@ metrics ghi `train_seconds` và `peak_cuda_allocated_bytes`, log có VRAM/ETA.
 cosine decay từ LR backbone 1e-4 / head 1e-3 tới 5% LR ban đầu. Recipe dùng
 `shelf_led` và consistency 0,2; đây là cấu hình thử nghiệm, chưa có bằng chứng
 vượt baseline trên dữ liệu server. Single batch 64 tạo hai view (128 tensor);
-nếu OOM giảm `BATCH_SIZE=32`. Mặc định khởi tạo MobileNetV3-Large từ pretrained
+nếu OOM giảm tiếp `BATCH_SIZE=16`. Mặc định khởi tạo MobileNetV3-Large từ pretrained
 ImageNet trong một run mới; `FROM_SCRATCH=1` chọn random init khi thật sự cần.
 Không nạp checkpoint local khác mapping SKU trong recipe này.
 
@@ -343,6 +343,31 @@ Chạy unit tests (CPU, không GPU training):
 ```bash
 python -B -m unittest discover -s tests -v
 ```
+
+## WSL2 có áp lực RAM
+
+Chạy Python và repo trong phân vùng Linux khi dữ liệu ở Linux. Launcher mặc định
+batch 32, train workers 0, eval workers 0, không pin host memory và không giữ worker.
+`--prefetch-factor 1` chỉ được chuyển vào DataLoader nếu số worker lớn hơn 0.
+Có thể tăng `WORKERS=1` hoặc `2` sau khi đo ổn định. `--eval-workers` tách riêng
+gallery/valid khỏi worker train; worker đánh giá luôn nonpersistent để tránh giữ
+ba pool cùng lúc. `--pin-memory` và `--persistent-workers` là các tùy chọn bật lại
+khi đã đo đủ RAM. Log và checkpoint ghi cấu hình loader thực tế.
+
+```bash
+git pull --ff-only
+export DATA_ROOT=/home/pot/sku_detection_project
+export BATCH_SIZE=32 WORKERS=0 EVAL_WORKERS=0 PREFETCH_FACTOR=1
+bash scripts/run_server_train.sh smoke
+free -h
+```
+
+Đóng Docker Desktop nếu không dùng trong lúc train. Phân biệt RAM `used`, cache,
+`available` trong `free -h`, swap và OOM trong kernel log; phần trăm RAM Windows
+không đủ để kết luận Python bị OOM. Auto memory reclaim của WSL chỉ thu hồi cache,
+không giải phóng dữ liệu Python/tensor còn được dùng. Không xả page cache liên tục
+giữa batch. Giảm số epoch không giảm RAM đỉnh của batch và không thể suy hiệu quả
+mô hình chỉ từ số bước cập nhật trên hai bộ dữ liệu khác nhau.
 
 ## Kết quả
 
