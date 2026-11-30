@@ -22,7 +22,9 @@ class LookalikeBatchSampler:
 
     def __init__(self, base: BatchSampler, samples: list[Sample], groups: list[tuple[str, ...]], seed: int) -> None:
         self.base = base
-        self.groups = groups
+        # Standalone callers may supply absent SKUs or one-image classes.
+        # Only groups supporting two distinct SKUs with two images each are usable.
+        self.groups = []
         self.seed = seed
         self.epoch = 0
         self.rows_by_sku: dict[str, list[int]] = defaultdict(list)
@@ -31,6 +33,10 @@ class LookalikeBatchSampler:
             self.rows_by_sku[sample.sku].append(row)
             if sample.lighting in ("neutral", "store_led"):
                 self.rows_by_light[sample.sku, sample.lighting].append(row)
+        for group in groups:
+            usable = tuple(dict.fromkeys(sku for sku in group if len(self.rows_by_sku.get(sku, ())) >= 2))
+            if len(usable) >= 2:
+                self.groups.append(usable)
 
     def sample_sku(self, sku: str, rng: random.Random) -> list[int]:
         neutral = self.rows_by_light.get((sku, "neutral"))
@@ -46,13 +52,13 @@ class LookalikeBatchSampler:
         rng.shuffle(groups)
         for index, batch in enumerate(self.base):
             yield batch
-            if index % 4 == 0:
+            if groups and index % 4 == 0:
                 pair = rng.sample(groups[(index // 4) % len(groups)], 2)
                 yield [row for sku in pair for row in self.sample_sku(sku, rng)]
 
     def __len__(self) -> int:
         regular = len(self.base)
-        return regular + (regular + 3) // 4
+        return regular + (regular + 3) // 4 if self.groups else regular
 
 
 class LightingPairBatchSampler:

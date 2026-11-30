@@ -1,0 +1,2878 @@
+{
+  "_comment": "vocab: danh sach tu khoa (thu tu = index trong multi-hot vector). class_to_keywords: {ten_SKU: [danh sach tu khoa co trong ten do]}. Dung trong train.py: build multi-hot tensor (num_classes x len(vocab)) tu class_to_keywords, truyen vao MobileNetV3Embedding(num_keywords=len(vocab)).",
+  "vocab": [
+    "am",
+    "anh",
+    "bac",
+    "bach",
+    "bacha",
+    "ban",
+    "banchaidanhrang",
+    "bao",
+    "bcdr",
+    "ben",
+    "bergamot",
+    "bien",
+    "bioshield",
+    "biotin",
+    "blue",
+    "bo",
+    "bon",
+    "boncau",
+    "bond",
+    "bot",
+    "cam",
+    "can",
+    "cao",
+    "cap",
+    "cau",
+    "ceramide",
+    "cf",
+    "chai",
+    "cham",
+    "chanh",
+    "chat",
+    "chen",
+    "chong",
+    "chua",
+    "chuyen",
+    "co",
+    "cscs",
+    "cua",
+    "cuc",
+    "da",
+    "dac",
+    "dam",
+    "danh",
+    "dao",
+    "daugoimatlanhbacha",
+    "dem",
+    "den",
+    "dep",
+    "detox",
+    "dg",
+    "dieu",
+    "diu",
+    "do",
+    "dua",
+    "duoc",
+    "duong",
+    "gau",
+    "gay",
+    "gia",
+    "gluta",
+    "gung",
+    "gvhc",
+    "ha",
+    "hnh",
+    "ho",
+    "hoa",
+    "hoaha",
+    "hoat",
+    "hoi",
+    "hong",
+    "hu",
+    "hya",
+    "kcn",
+    "kem",
+    "khiet",
+    "ky",
+    "lan",
+    "lanh",
+    "lao",
+    "lau",
+    "lavender",
+    "lily",
+    "linh",
+    "lo",
+    "long",
+    "luu",
+    "ma",
+    "mach",
+    "mai",
+    "mat",
+    "matcha",
+    "matic",
+    "mem",
+    "min",
+    "moc",
+    "moi",
+    "muoi",
+    "nam",
+    "nang",
+    "nau",
+    "nep",
+    "ng",
+    "ngan",
+    "ngay",
+    "ngoi",
+    "ngua",
+    "nha",
+    "nhe",
+    "nhien",
+    "nia",
+    "nls",
+    "now",
+    "nrc",
+    "nu",
+    "nuoc",
+    "nx",
+    "organic",
+    "pc",
+    "phach",
+    "phan",
+    "phong",
+    "phuc",
+    "pro",
+    "qua",
+    "que",
+    "quyen",
+    "rang",
+    "repair",
+    "ru",
+    "rua",
+    "rung",
+    "sa",
+    "sach",
+    "salon",
+    "sang",
+    "sau",
+    "sdt",
+    "sen",
+    "serum",
+    "sieu",
+    "smoothie",
+    "soc",
+    "suatam",
+    "tay",
+    "taydachet",
+    "td",
+    "te",
+    "than",
+    "thanh",
+    "thao",
+    "the",
+    "thien",
+    "thit",
+    "thom",
+    "tinh",
+    "tinhdauthaomoc",
+    "tn",
+    "to",
+    "toan",
+    "toc",
+    "ton",
+    "tra",
+    "trang",
+    "tren",
+    "treo",
+    "troi",
+    "trong",
+    "truoc",
+    "truyen",
+    "tu",
+    "tuoi",
+    "uvmrcl",
+    "va",
+    "vai",
+    "vang",
+    "vao",
+    "ve",
+    "vi",
+    "vien",
+    "vitamin",
+    "voi",
+    "vuon",
+    "vuot",
+    "vuottroi",
+    "white",
+    "xa",
+    "xanh",
+    "xuan",
+    "yen",
+    "yuzu",
+    "collagen",
+    "bong",
+    "benh",
+    "khoai",
+    "dauxa",
+    "daugoi",
+    "tuongot",
+    "caydam",
+    "vitc",
+    "cong",
+    "bright",
+    "50g",
+    "tuyp",
+    "hydrate",
+    "matte",
+    "kiem",
+    "dau",
+    "800g",
+    "1.4kg",
+    "500",
+    "880ml",
+    "1kg",
+    "3.1l",
+    "tui",
+    "3.7l",
+    "2.6kg",
+    "goi",
+    "3.9kg",
+    "180g",
+    "ong",
+    "230g"
+  ],
+  "class_to_keywords": {
+    "62674330SUNLIGHT_NuocLauKinhSieuNhanh520ml_chai": [
+      "lau",
+      "nuoc",
+      "sieu"
+    ],
+    "62674332SUNLIGHT_NuocLauDaNangChanhSa500ml_chai": [
+      "chanh",
+      "da",
+      "lau",
+      "nang",
+      "nuoc",
+      "sa"
+    ],
+    "62686845Simple_SuaRuaMatSachThoangTrongKhoeMinMang_150ml_tuyp": [
+      "mat",
+      "min",
+      "rua",
+      "sach",
+      "trong"
+    ],
+    "62692144LIFEBUOY_SuaTamBaoVeVuotTroi_800G_Chai": [
+      "bao",
+      "troi",
+      "ve",
+      "vuot",
+      "800g",
+      "chai"
+    ],
+    "62692146LIFEBUOY_SuaTamChamSocDa_800G_Chai": [
+      "cham",
+      "da",
+      "soc"
+    ],
+    "62692148LIFEBUOY_SuaTamMatLanhSangKhoai_800G_Chai": [
+      "lanh",
+      "mat",
+      "sang"
+    ],
+    "62714020OMO_MaticVienGiat3Trong1HuongTinhTe_315g_Tui": [
+      "matic",
+      "te",
+      "tinh",
+      "trong",
+      "vien"
+    ],
+    "62714022OMO_MaticVienGiat3Trong1HuongTuoiMat_315G_Tui": [
+      "mat",
+      "matic",
+      "trong",
+      "tuoi",
+      "vien"
+    ],
+    "62714573DOVE_TaydachetSmoothie_huongluudo_298g_hu": [
+      "do",
+      "luu",
+      "smoothie",
+      "taydachet"
+    ],
+    "62714574DOVE_taydachetSmoothie_huonghoaanhdao_298g_hu": [
+      "anh",
+      "dao",
+      "hoa",
+      "smoothie",
+      "taydachet"
+    ],
+    "62714575DOVE_taydachetSmoothie_duongnauvahuongdua_298g_hu": [
+      "dua",
+      "duong",
+      "nau",
+      "smoothie",
+      "taydachet",
+      "va"
+    ],
+    "62725497TRESEMME_KemUVaoNepMuotMa_180ml_hu": [
+      "kem",
+      "ma",
+      "nep",
+      "vao"
+    ],
+    "62725507TRESEMME_KemUBondRepair_180ml_Hu": [
+      "bond",
+      "kem",
+      "repair"
+    ],
+    "62726100COMFORT_NX_MemVaiDiuNheThomHuongPhan_800ml_chai": [
+      "diu",
+      "mem",
+      "nhe",
+      "nx",
+      "phan",
+      "thom",
+      "vai"
+    ],
+    "62728358CLOSEUP_BanChaiDanhRangPrecisionClean_bo2bo": [
+      "ban",
+      "bo",
+      "chai",
+      "danh",
+      "rang"
+    ],
+    "62728360CLOSEUP_BanChaiDanhRangPrecisionClean_cay": [
+      "ban",
+      "chai",
+      "danh",
+      "rang"
+    ],
+    "62743390TRESEMME_DauXaBondRepair_480g_chai": [
+      "bond",
+      "repair",
+      "xa"
+    ],
+    "62743392TRESEMME_DauXaBondRepair_620g_chai": [
+      "bond",
+      "repair",
+      "xa"
+    ],
+    "62743394TRESEMME_DauGoiBondRepair_480G_Chai": [
+      "bond",
+      "repair"
+    ],
+    "62743396TRESEMME_DauGoiBondRepair_640g_chai": [
+      "bond",
+      "repair"
+    ],
+    "62743398TRESEMME_DauGoiBondRepair_850g_chai": [
+      "bond",
+      "repair"
+    ],
+    "62749590SIMPLE_TinhChatHyaAcidVaB5_30ml_Chai": [
+      "chat",
+      "hya",
+      "tinh",
+      "va"
+    ],
+    "62755217COMFORT_TN_ThanhKhietHuongHoaLinhLanKiwi_3L_tui": [
+      "hoa",
+      "khiet",
+      "lan",
+      "linh",
+      "thanh",
+      "tn"
+    ],
+    "62755221COMFORT_TNThanhKhietHHoaAnhDaoDaoTuoi_3L_tui": [
+      "anh",
+      "dao",
+      "hoa",
+      "khiet",
+      "thanh",
+      "tn",
+      "tuoi"
+    ],
+    "62758281CLOSEUP_KDR_BacHaThomMat_230g_Ong": [
+      "bac",
+      "ha",
+      "mat",
+      "thom"
+    ],
+    "62758282CLOSEUP_KDR_BacHaThomMat_180g_ong": [
+      "bac",
+      "ha",
+      "mat",
+      "thom"
+    ],
+    "64301059CLOSEUP_KDR_WhiteNowVoiKhoangTrangTuNhien_100g_ong": [
+      "nhien",
+      "now",
+      "trang",
+      "tu",
+      "voi",
+      "white"
+    ],
+    "64301061CLOSEUP_KDR_WhiteNowVoiTinhTheBlueSapphire_100g_Ong": [
+      "blue",
+      "now",
+      "the",
+      "tinh",
+      "voi",
+      "white"
+    ],
+    "64313175PONDS_TinhChatChongLaoHoaBanDem_30g_Chai": [
+      "ban",
+      "chat",
+      "chong",
+      "dem",
+      "hoa",
+      "lao",
+      "tinh"
+    ],
+    "64313176PONDS_KemChongLaoHoaBanNgay_45g_Hu": [
+      "ban",
+      "chong",
+      "hoa",
+      "kem",
+      "lao",
+      "ngay"
+    ],
+    "64313177PONDS_KemDuongSangDaBanDem_45g_Hu": [
+      "ban",
+      "da",
+      "dem",
+      "duong",
+      "kem",
+      "sang"
+    ],
+    "64313178PONDS_KemChongLaoHoaBanDem_45g_Hu": [
+      "ban",
+      "chong",
+      "dem",
+      "hoa",
+      "kem",
+      "lao"
+    ],
+    "64313179PONDS_TinhChatDuongSangDaBanNgay_30g_Chai": [
+      "ban",
+      "chat",
+      "da",
+      "duong",
+      "ngay",
+      "sang",
+      "tinh"
+    ],
+    "64313180PONDS_KemDuongSangDaBanNgay_45g_Hu": [
+      "ban",
+      "da",
+      "duong",
+      "kem",
+      "ngay",
+      "sang"
+    ],
+    "64313181PONDS_TinhChatDuongSangDaBanDem_30g_Chai": [
+      "ban",
+      "chat",
+      "da",
+      "dem",
+      "duong",
+      "sang",
+      "tinh"
+    ],
+    "64313182PONDS_TinhChatChongLaoHoaBanNgay_30g_Chai": [
+      "ban",
+      "chat",
+      "chong",
+      "hoa",
+      "lao",
+      "ngay",
+      "tinh"
+    ],
+    "64313448PONDS_SuaRuaMatChongLaoHoa_100g_Tuyp": [
+      "chong",
+      "hoa",
+      "lao",
+      "mat",
+      "rua"
+    ],
+    "64322397SURF_NRC_HuongChanhSa_3.5kg_can": [
+      "can",
+      "chanh",
+      "nrc",
+      "sa"
+    ],
+    "64322399SURF_NRC_HuongTraxanhVaLadua_3.5kg_can": [
+      "can",
+      "nrc",
+      "va"
+    ],
+    "64322401SURF_NRC_HuongTac_3.5kg_can": [
+      "can",
+      "nrc"
+    ],
+    "64323977DOVE_Daugoiphuchoihuton_170g_Chai": [
+      "hoi",
+      "hu",
+      "phuc",
+      "ton"
+    ],
+    "64323979DOVE_Daugoiphuchoitochuton_325g_Chai": [
+      "hoi",
+      "hu",
+      "phuc",
+      "toc",
+      "ton"
+    ],
+    "64323981DOVE_DauGoiPhucHoiTocHuTon_640g": [
+      "hoi",
+      "hu",
+      "phuc",
+      "toc",
+      "ton"
+    ],
+    "64323996DOVE_DauGoiNganGayRungToc_640g_chai": [
+      "gay",
+      "ngan",
+      "rung",
+      "toc"
+    ],
+    "64324006DOVE_DauGoiOngMemTuNhien_640g_chai": [
+      "mem",
+      "nhien",
+      "tu"
+    ],
+    "64324016DOVE_KemXaPhucHoiHuTon1PhutSieuDuong_170g_Tuyp": [
+      "duong",
+      "hoi",
+      "hu",
+      "kem",
+      "phuc",
+      "sieu",
+      "ton",
+      "xa"
+    ],
+    "64324018DOVE_KemXaPhucHoiHuTon1PhutSieuDuong_320g_Tuyp": [
+      "duong",
+      "hoi",
+      "hu",
+      "kem",
+      "phuc",
+      "sieu",
+      "ton",
+      "xa"
+    ],
+    "64329524LIFEBUOY_Suatambaovevuottroi_350g_chai": [
+      "bao",
+      "suatam",
+      "ve",
+      "vuottroi"
+    ],
+    "64329526LIFEBUOY_suatamchamsocda_350g_chai": [
+      "cham",
+      "da",
+      "soc",
+      "suatam"
+    ],
+    "64330126SUNLIGHT_NRC_ThienNhienGung_750g_Chai": [
+      "gung",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64330128SUNLIGHT_NRC_ThienNhienGung_3.5kg_can": [
+      "can",
+      "gung",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64330130SUNLIGHT_NRC_ThienNhienGung_3.3kg_Tui": [
+      "gung",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64330134SUNLIGHT_NRC_Thien_Nhien_Lo_Hoi_750g_Chai": [
+      "hoi",
+      "lo",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64330136SUNLIGHT_NRC_ThienNhienLoHoi_3.5kg": [
+      "hoi",
+      "lo",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64330138SUNLIGHT_NRC_ThienNhienLoHoi_720g_Tui": [
+      "hoi",
+      "lo",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64330140SUNLIGHT_NRC_ThienNhienLoHoi_3.3kg_Tui": [
+      "hoi",
+      "lo",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64330144SUNLIGHT_NRC_TraXanh_400g_Chai": [
+      "nrc",
+      "tra",
+      "xanh"
+    ],
+    "64330146SUNLIGHT_NRC_TraXanh_750g_chai": [
+      "nrc",
+      "tra",
+      "xanh"
+    ],
+    "64330148SUNLIGHT_NRC_TraXanh_3.5kg_Can": [
+      "can",
+      "nrc",
+      "tra",
+      "xanh"
+    ],
+    "64330150SUNLIGHT_NRC_TraXanh_720g_Tui": [
+      "nrc",
+      "tra",
+      "xanh"
+    ],
+    "64330154SUNLIGHT_NRC_TraXanh_3.3kg_Tui": [
+      "nrc",
+      "tra",
+      "xanh"
+    ],
+    "64330160SUNLIGHT_NRC_HuongQue_750g_Chai": [
+      "nrc",
+      "que"
+    ],
+    "64330170SUNLIGHT_NRC_HuongQue_3.5kg_Can": [
+      "can",
+      "nrc",
+      "que"
+    ],
+    "64330223TRESEMME_SerumDuongTocVaoNepMuotMa_100ml_Chai": [
+      "duong",
+      "ma",
+      "nep",
+      "serum",
+      "toc",
+      "vao"
+    ],
+    "64330224TRESEMME_SerumDuongTocBondRepair_100ml_Chai": [
+      "bond",
+      "duong",
+      "repair",
+      "serum",
+      "toc"
+    ],
+    "64334787VASELINE_tinhchatduongthesangkhoedaSPF50_300ml_tuyp": [],
+    "64334913VASELINE_SerumchongnangGlutaHyaSPF50_260ML_tuyp": [
+      "gluta",
+      "hya"
+    ],
+    "64334996SURF_NXV_Huong_Vuon_Hong_Juliet_2.4L_Tui": [
+      "hong",
+      "vuon"
+    ],
+    "64341344COMFORT_NX_MemVaiDiuNheThomHuongPhan_2.3l_tui": [
+      "diu",
+      "mem",
+      "nhe",
+      "nx",
+      "phan",
+      "thom",
+      "vai"
+    ],
+    "64346071PONDS_NuocTayTrangSangDa_150ML_Chai": [
+      "da",
+      "nuoc",
+      "sang",
+      "tay",
+      "trang"
+    ],
+    "64346152Hazeline_gelruamattramtrarauma_100g_tuyp": [],
+    "64346154Hazeline_gelruamattramtrarauma_50g_tuyp": [],
+    "64346855OMO_NuocTinhCFTinhDauThom_2.8kg_tui": [
+      "cf",
+      "nuoc",
+      "thom",
+      "tinh"
+    ],
+    "64346869OMO_NuocGiatBenDepCuaTruoc_2.8kg_tui": [
+      "ben",
+      "cua",
+      "dep",
+      "nuoc",
+      "truoc"
+    ],
+    "64346871OMO_NuocGiatMayGiatCTruocBenDep_1.8Kg_tui": [
+      "ben",
+      "dep",
+      "nuoc",
+      "truoc"
+    ],
+    "64346875OMO_NuockhoangKhuMuiThomThuThaiCuaTruoc_2.8kg_tui": [
+      "cua",
+      "thom",
+      "truoc"
+    ],
+    "64346881OMO_NuocGiatCuaTruocNganNguaMuiAmMoc_2.8kg_tui": [
+      "am",
+      "cua",
+      "moc",
+      "ngan",
+      "ngua",
+      "nuoc",
+      "truoc"
+    ],
+    "64346883OMO_NuocGiatCTruocNganNguaMuiAmMoc_1.8kg_tui": [
+      "am",
+      "moc",
+      "ngan",
+      "ngua",
+      "nuoc",
+      "truoc"
+    ],
+    "64350705Comfort_NG_Thiennhienthanhkhiet_3kg_Tui": [
+      "khiet",
+      "ng",
+      "nhien",
+      "thanh",
+      "thien"
+    ],
+    "64351468REXONA_NuLanKhuMuiTuoiMat_45ml_chai": [
+      "lan",
+      "mat",
+      "nu",
+      "tuoi"
+    ],
+    "64354187KNORR_HatNemTuThit_170g_goi": [
+      "thit",
+      "tu"
+    ],
+    "64354188KNORR_HatNemTuThit_400g_goi": [
+      "thit",
+      "tu"
+    ],
+    "64354189KNORR_HatNemTuThit_900g_goi": [
+      "thit",
+      "tu"
+    ],
+    "64357095COMFORT_CSCS_HNH_ThienNhienQuyenRu_3.1L_Tui": [
+      "cscs",
+      "hnh",
+      "nhien",
+      "quyen",
+      "ru",
+      "thien"
+    ],
+    "64359799OMO_NuocGiatMGCuaTrenTinhDauNHoaTinhTe_4.1kg_tui": [
+      "cua",
+      "hoa",
+      "nuoc",
+      "te",
+      "tinh",
+      "tren"
+    ],
+    "64359803OMO_NG_KhuMuiThomThuThaiCuaTruoc_4.1kg_tui": [
+      "cua",
+      "ng",
+      "thom",
+      "truoc"
+    ],
+    "64359805OMO_NuocGiatCuaTruocNganNguaMuiAmMoc_4.1kg_tui": [
+      "am",
+      "cua",
+      "moc",
+      "ngan",
+      "ngua",
+      "nuoc",
+      "truoc"
+    ],
+    "64359807OMO_NuocGiatCTrenCFT_HoaHongEcuador_4.1Kg_Tui": [
+      "hoa",
+      "hong",
+      "nuoc",
+      "tren"
+    ],
+    "64359811OMO_NuocGiatChoQuanAoBeYeu_4.1kg_tui": [
+      "nuoc"
+    ],
+    "64359813OMO Nuoc Giat Ben Dep Cua Truoc 4.1kg tui": [
+      "ben",
+      "cua",
+      "dep",
+      "nuoc",
+      "truoc"
+    ],
+    "64360248SUNSILK_DauXaNganGayRungToc_Xanh_330ml_Tuyp": [
+      "gay",
+      "ngan",
+      "rung",
+      "toc",
+      "xa",
+      "xanh"
+    ],
+    "64360250SUNSILK_DauGoiNganGayRungTocXanh_380ml_chai": [
+      "gay",
+      "ngan",
+      "rung",
+      "toc",
+      "xanh"
+    ],
+    "64360254SUNSILK_DauXaDuongPhucHoi_Nau_330ml_Tuyp": [
+      "duong",
+      "hoi",
+      "nau",
+      "phuc",
+      "xa"
+    ],
+    "64360256SUNSILK_DauGoiDuongPhucHoiNau_380ml_chai": [
+      "duong",
+      "hoi",
+      "nau",
+      "phuc"
+    ],
+    "64364937OMO_NuocGiatCuaTren_4.1kg_tui": [
+      "cua",
+      "nuoc",
+      "tren"
+    ],
+    "64364954SURF_NG_TDNH7trong1HuongDamMe_2.5kg_tui": [
+      "dam",
+      "ng",
+      "trong"
+    ],
+    "64365031SURF_NRC_HuongChanhSa_3.4kg_tui": [
+      "chanh",
+      "nrc",
+      "sa"
+    ],
+    "64365033SURF_NRC_HuongTraxanh_Ladua_3.4kg_tui": [
+      "nrc"
+    ],
+    "64374229HAZELINE_nuoctaytrangtramtrarauma_375ml_chai": [],
+    "64377300OMO_NuocGiatDoLotHuongHoaAnhDao_300g_chai": [
+      "anh",
+      "dao",
+      "do",
+      "hoa",
+      "nuoc"
+    ],
+    "64380302SIMPLE_nuoctaytrangcapam_400ml_chai": [
+      "am",
+      "cap",
+      "nuoc",
+      "tay",
+      "trang"
+    ],
+    "64380303SIMPLE_gelruamatMicellar_150ml_tuyp": [],
+    "64382307PS_Banchaidanhrang_4D_Khangkhuan_bo_2": [
+      "banchaidanhrang"
+    ],
+    "64382311PS_BanChaiDanhRang4DSachSauToanDien_Bo_2": [
+      "ban",
+      "chai",
+      "danh",
+      "rang",
+      "sach",
+      "sau",
+      "toan"
+    ],
+    "64382316PS_Banchaidanhrang4D_Chamsocnuoukhoe_bo_2": [
+      "banchaidanhrang"
+    ],
+    "64382321PS_Banchaidanhrang4DChamsocnuoukhoe_cay": [
+      "banchaidanhrang"
+    ],
+    "64385506SIMPLE_nuoctaytrang_Micellardiunhe400ml": [
+      "nuoc",
+      "tay",
+      "trang"
+    ],
+    "64397162COMFORT_NX_MemVaiDiuNheThomHuongPhan_1.7L_tui": [
+      "diu",
+      "mem",
+      "nhe",
+      "nx",
+      "phan",
+      "thom",
+      "vai"
+    ],
+    "64397189LIFEBUOY_SuatamCicaVaMuoiHong_800g_Chai": [
+      "hong",
+      "muoi",
+      "suatam",
+      "va"
+    ],
+    "64397235PONDS_suaruamatsangda_100G_Tuyp": [],
+    "64397236PONDS_suaruamatkiemdau_50G_Tuyp": [],
+    "64397237PONDS_suaruamatsangda50G_Tuyp": [],
+    "64397238PONDS_suaruamatkiemdau_100G_Tuyp": [],
+    "64400249VIM_VienTreoBonCauLavender_50g_vien": [
+      "bon",
+      "cau",
+      "lavender",
+      "treo",
+      "vien"
+    ],
+    "64400251VIM_VienTreoBonCauHuongChanh_50g_vien": [
+      "bon",
+      "cau",
+      "chanh",
+      "treo",
+      "vien"
+    ],
+    "64400253VIM_VienTreoBonCauHuongTraXanhVaChanh_50g_vien": [
+      "bon",
+      "cau",
+      "chanh",
+      "tra",
+      "treo",
+      "va",
+      "vien",
+      "xanh"
+    ],
+    "64400255VIM_VienTreoBoncauHoaMocLan_50g_vien": [
+      "boncau",
+      "hoa",
+      "lan",
+      "moc",
+      "treo",
+      "vien"
+    ],
+    "64408316SURF_NuocGiatHuongHoaCoHuyenBi_3.3Kg_tui": [
+      "co",
+      "hoa",
+      "nuoc"
+    ],
+    "64411008OMO_NuocGiatMGCuaTrenTinhDauN.HoaTinhTe_2.1kg_tui": [
+      "cua",
+      "hoa",
+      "nuoc",
+      "te",
+      "tinh",
+      "tren"
+    ],
+    "64414861COMFORT NG DuongVai ThanhLich 3.8Kg4tui": [
+      "duong",
+      "ng",
+      "thanh",
+      "vai"
+    ],
+    "64414871Comfort_NG_duongvaithoithuong3.8kgtui": [
+      "ng"
+    ],
+    "64762493OMO_BotGiatDo_380g_goi": [
+      "bot",
+      "do"
+    ],
+    "64762494Omo_HuongThomMat_770g": [
+      "mat",
+      "thom"
+    ],
+    "64762496OMO_BotGiatDo_2.9kg_goi": [
+      "bot",
+      "do"
+    ],
+    "64762497OMO_BotGiatDo_4.3kg_goi": [
+      "bot",
+      "do"
+    ],
+    "64762499OMO_BotGiatThomMat_5.5kg_goi": [
+      "bot",
+      "mat",
+      "thom"
+    ],
+    "64762500OMO_BotGiat_CFTinhDauThomSangTrongBenLau_350g_goi": [
+      "ben",
+      "bot",
+      "cf",
+      "lau",
+      "sang",
+      "thom",
+      "tinh",
+      "trong"
+    ],
+    "64762504OMO_BotGiatCFTinhDauThomSangTrongBenLau_700g_goi": [
+      "ben",
+      "bot",
+      "cf",
+      "lau",
+      "sang",
+      "thom",
+      "tinh",
+      "trong"
+    ],
+    "64762505OMO_BotGiatCFTinhDauThomSangTrongBenLau_2.6kg_goi": [
+      "ben",
+      "bot",
+      "cf",
+      "lau",
+      "sang",
+      "thom",
+      "tinh",
+      "trong"
+    ],
+    "64762506OMO_BotGiat_CFTinhDauThomSangTrongBenLau_3.9kg_goi": [
+      "ben",
+      "bot",
+      "cf",
+      "lau",
+      "sang",
+      "thom",
+      "tinh",
+      "trong"
+    ],
+    "64762510OMO_BotGiat_CFHoaHongDiuMatBenLau_700g_goi": [
+      "ben",
+      "bot",
+      "cf",
+      "diu",
+      "hoa",
+      "hong",
+      "lau",
+      "mat"
+    ],
+    "64762511OMO_BotGiatCFHuongHoaHongDiuMatBenLau_2.6kg_goi": [
+      "ben",
+      "bot",
+      "cf",
+      "diu",
+      "hoa",
+      "hong",
+      "lau",
+      "mat",
+      "2.6kg",
+      "goi"
+    ],
+    "64762512OMO_BotGiat_CFHoaHongDiuMatBenLau_3.9kg_goi": [
+      "ben",
+      "bot",
+      "cf",
+      "diu",
+      "hoa",
+      "hong",
+      "lau",
+      "mat",
+      "3.9kg",
+      "goi"
+    ],
+    "64762514OMO_BG_CF_HHoaHongDiuMatBenLau_5.1kg_goi": [
+      "ben",
+      "cf",
+      "diu",
+      "hoa",
+      "hong",
+      "lau",
+      "mat"
+    ],
+    "64767046LUX_SuaTamHuongHoaThienDieu_570g_chai": [
+      "dieu",
+      "hoa",
+      "thien"
+    ],
+    "64767749COMFORT_NX_1LXDiuNheThomDiuEm_3.6L_tui": [
+      "diu",
+      "nhe",
+      "nx",
+      "thom"
+    ],
+    "64767751COMFORT_1LX_DiuNheThomDiuEm_3L_tui": [
+      "diu",
+      "nhe",
+      "thom"
+    ],
+    "64767755COMFORT_NX_MemVaiDiuNheThomHuongPhan_3.6L_tui": [
+      "diu",
+      "mem",
+      "nhe",
+      "nx",
+      "phan",
+      "thom",
+      "vai"
+    ],
+    "64767759COMFORT_NX_MemVaiDiuNheThomHuongPhan_3L_tui": [
+      "diu",
+      "mem",
+      "nhe",
+      "nx",
+      "phan",
+      "thom",
+      "vai"
+    ],
+    "64769433SUNLIGHT_LauBepBotTuyetPowerfoam_500ml_chai": [
+      "bot",
+      "lau"
+    ],
+    "64770532PONDS_NuocTayTrangSachSau400ML_Chai": [
+      "nuoc",
+      "sach",
+      "sau",
+      "tay",
+      "trang"
+    ],
+    "64770534PONDS_NuocTayTrangSangDa_400ML_Chai": [
+      "da",
+      "nuoc",
+      "sang",
+      "tay",
+      "trang"
+    ],
+    "64770904PONDS_NuocTayTrangSangDa_235ML_Chai": [
+      "da",
+      "nuoc",
+      "sang",
+      "tay",
+      "trang"
+    ],
+    "64773281VIM_VienTreoBoncauLavender_50g_tui": [
+      "boncau",
+      "lavender",
+      "treo",
+      "vien"
+    ],
+    "64774702COMFORT_DamDac1LanXaHuongBanMai_1800ml_Tui": [
+      "ban",
+      "dac",
+      "dam",
+      "lan",
+      "mai",
+      "xa"
+    ],
+    "64774704COMFORT_DamDac1LanXaHuongBanMai_3.1L_tui": [
+      "ban",
+      "dac",
+      "dam",
+      "lan",
+      "mai",
+      "xa"
+    ],
+    "64774705COMFORT_DamDac1LanXaHuongBanMai_3.7L_tui": [
+      "ban",
+      "dac",
+      "dam",
+      "lan",
+      "mai",
+      "xa"
+    ],
+    "64774709HAZELINE_SuaTamSuaChuaDao_670g_Chai": [
+      "chua",
+      "dao"
+    ],
+    "64774710HAZELINE_SuaTamSuaChuaLinhLan_670g_Chai": [
+      "chua",
+      "lan",
+      "linh"
+    ],
+    "64774717COMFORT_CSCS_PhoiTrongNhaHuongNangMoi_3.1L_tui": [
+      "cscs",
+      "moi",
+      "nang",
+      "nha",
+      "trong",
+      "3.1l",
+      "tui"
+    ],
+    "64774718COMFORT_CSCSPhoiTrongNhaHuongNangMoi_3.7L_tui": [
+      "cscs",
+      "moi",
+      "nang",
+      "nha",
+      "trong",
+      "3.7l",
+      "tui"
+    ],
+    "64774723COMFORT_CSCS_100H_LuuHuongSauHVuonXuan_3.1L_tui": [
+      "cscs",
+      "luu",
+      "sau",
+      "vuon",
+      "xuan"
+    ],
+    "64774724COMFORT_CSCS_100H_LuuHuongSauHVuonXuan_3.7L_Tui": [
+      "cscs",
+      "luu",
+      "sau",
+      "vuon",
+      "xuan"
+    ],
+    "64792020SUNLIGHT_NRC_ThienNhienGung_2kg_Tui": [
+      "gung",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64796635SIMPLE_NuocTayTrangThanhKhiet_400ml_chai": [
+      "khiet",
+      "nuoc",
+      "tay",
+      "thanh",
+      "trang"
+    ],
+    "64806954DOVE_SuaTamSerumTaiTaoDoAm_500G_Chai": [
+      "am",
+      "do",
+      "serum"
+    ],
+    "64806956DOVE_SuaTamSerumHuongHoaMuoiHong_500G_Chai": [
+      "hoa",
+      "hong",
+      "muoi",
+      "serum"
+    ],
+    "64806958DOVE_SuaTamSerumTaiTaoDoAm_900g_Chai": [
+      "am",
+      "do",
+      "serum"
+    ],
+    "64806960DOVE_SuaTamSerumHuongHoaMuoiHong_900g_chai": [
+      "hoa",
+      "hong",
+      "muoi",
+      "serum"
+    ],
+    "64807001DOVE_SuaTamSerumDaoBoCalendula_500G_Chai": [
+      "bo",
+      "dao",
+      "serum"
+    ],
+    "64807003DOVE_SuaTamSerumDaNhayCam_500g_Chai": [
+      "cam",
+      "da",
+      "serum"
+    ],
+    "64807005DOVE_SuaTamBoHatMoVaVanilla_500G_Chai": [
+      "bo",
+      "va"
+    ],
+    "64807007DOVE_SuaTam_SerumDaoBoCalendula_900g_chai": [
+      "bo",
+      "dao",
+      "serum"
+    ],
+    "64811767SUNLIGHT_NLS_TD_ThaoMocHuongLilyVaBachTra_1kg_chai": [
+      "bach",
+      "lily",
+      "moc",
+      "nls",
+      "td",
+      "thao",
+      "tra",
+      "va"
+    ],
+    "64811768SUNLIGHT_NLS_TD_ThaoMocHuongLilyVaBachTra_3.6kg_can": [
+      "bach",
+      "can",
+      "lily",
+      "moc",
+      "nls",
+      "td",
+      "thao",
+      "tra",
+      "va"
+    ],
+    "64811770SUNLIGHT_NLS_TD_ThaoMocHuongLilyVaBachTra_3.6kg_tui": [
+      "bach",
+      "lily",
+      "moc",
+      "nls",
+      "td",
+      "thao",
+      "tra",
+      "va"
+    ],
+    "64817001PS_BCDR_LongToSachHieuQua_cay": [
+      "bcdr",
+      "long",
+      "qua",
+      "sach",
+      "to"
+    ],
+    "64817003PS_BCDR_LongToMemMai_cay": [
+      "bcdr",
+      "long",
+      "mai",
+      "mem",
+      "to"
+    ],
+    "64818660SUNLIGHT_NRC_Huong_Que_2Kg_Tui": [
+      "nrc",
+      "que"
+    ],
+    "64819602OMO_VienGiat_3trong1_HuongTinhTe_315g_tui": [
+      "te",
+      "tinh",
+      "trong",
+      "vien"
+    ],
+    "64819604OMO_VienGiat3trong1HuongTinhTe_525g_tui": [
+      "te",
+      "tinh",
+      "trong",
+      "vien"
+    ],
+    "64819609Omo Vien giat 3trong1 huong tuoi mat 315g": [
+      "mat",
+      "trong",
+      "tuoi",
+      "vien"
+    ],
+    "64819611OMO_VienGiat3trong1HuongTuoiMat_525g_tui": [
+      "mat",
+      "trong",
+      "tuoi",
+      "vien"
+    ],
+    "64822879COMFORT_NG_TNhienTKhiet_HLinhLanvaKiwi_3kg4_Tui": [
+      "khiet",
+      "linh",
+      "ng",
+      "nhien"
+    ],
+    "64823656AXE_Xit_thom_huong_nuoc_hoa_cao_cap_Aqua_Bergamot_135ml": [
+      "bergamot",
+      "cao",
+      "cap",
+      "hoa",
+      "nuoc",
+      "thom"
+    ],
+    "64823656AXE_Xit_thom_huong_nuoc_hoa_cao_cap_Aqua_Bergamot_tronghop_135ml": [
+      "bergamot",
+      "cao",
+      "cap",
+      "hoa",
+      "nuoc",
+      "thom"
+    ],
+    "64823658AXE_XitthomhuongnuochoacaocapBlueLavender_135ml_chai": [
+      "blue",
+      "lavender"
+    ],
+    "64823658AXE_XitthomhuongnuochoacaocapBlueLavender_135ml_chai_tronghop": [
+      "blue",
+      "lavender"
+    ],
+    "64824783COMFORT_HNH_HuongMauDonKieuSa_3.1L_Tui": [
+      "hnh",
+      "sa"
+    ],
+    "64827098COMFORT_NG_TN_ThanhKhietHuongAnhDao_3kg": [
+      "anh",
+      "dao",
+      "khiet",
+      "ng",
+      "thanh",
+      "tn"
+    ],
+    "64828191PS_KDR_ChuyenGiaChamSocNuouTrangRang_100g_Ong": [
+      "cham",
+      "chuyen",
+      "gia",
+      "rang",
+      "soc",
+      "trang"
+    ],
+    "64828193PS_KDRChuyenGiaChamSocNuouThomMat_100g_ong": [
+      "cham",
+      "chuyen",
+      "gia",
+      "mat",
+      "soc",
+      "thom"
+    ],
+    "64832361KNORR_HatNemTuThit_400g_1Tang1KNORR_Nam_136g_bo": [
+      "nam",
+      "thit",
+      "tu"
+    ],
+    "64839088VASELINE_SuaDuongTheTrangDaTucThi_320ml_Chai": [
+      "da",
+      "duong",
+      "the",
+      "trang"
+    ],
+    "64842681LIFEBUOY_SuaTamCaPheVaDua_800G_Chai": [
+      "dua",
+      "va"
+    ],
+    "64860236PS_KDR_ChuyenGiaGiamEBuotTrangRang_100g_ong": [
+      "chuyen",
+      "gia",
+      "rang",
+      "trang"
+    ],
+    "64863893AXE_SuaTamNuocHoaGoldenMango_532ML_Chai": [
+      "hoa",
+      "nuoc"
+    ],
+    "64863894AXE_SuaTamNuocHoaBlueLavender_532ML_Chai": [
+      "blue",
+      "hoa",
+      "lavender",
+      "nuoc"
+    ],
+    "64892955DOVE_DG_CERAMIDEPhucHoiHuTon_300G_Chai": [
+      "ceramide",
+      "dg",
+      "hoi",
+      "hu",
+      "phuc",
+      "ton"
+    ],
+    "64892957DOVE_DauGoiCERAMIDEPhucHoiHuTon_640G_Chai": [
+      "ceramide",
+      "hoi",
+      "hu",
+      "phuc",
+      "ton"
+    ],
+    "64892959DOVE_DauGoi_CERAMIDEPhucHoiHuTon_640G_Tui": [
+      "ceramide",
+      "hoi",
+      "hu",
+      "phuc",
+      "ton"
+    ],
+    "64892961DOVE_DauGoiCERAMIDEPhucHoiHuTon_880g_Chai": [
+      "ceramide",
+      "hoi",
+      "hu",
+      "phuc",
+      "ton"
+    ],
+    "64892968DOVE_KemXaCERAMIDEPhucHoiHuTon_170G_Tuyp": [
+      "ceramide",
+      "hoi",
+      "hu",
+      "kem",
+      "phuc",
+      "ton",
+      "xa"
+    ],
+    "64892970DOVE_KemXaCERAMIDEPhucHoiHuTon_300G_Tuyp": [
+      "ceramide",
+      "hoi",
+      "hu",
+      "kem",
+      "phuc",
+      "ton",
+      "xa"
+    ],
+    "64892972DOVE_KemXaCeramidePhucHoiHuTon_610g_chai": [
+      "ceramide",
+      "hoi",
+      "hu",
+      "kem",
+      "phuc",
+      "ton",
+      "xa"
+    ],
+    "64892977DOVE_DauGoiBiotinNganGayRungToc_300g_chai": [
+      "biotin",
+      "gay",
+      "ngan",
+      "rung",
+      "toc"
+    ],
+    "64892981DOVE_DauGoiBiotin_NganGayRungToc_880G_Chai": [
+      "biotin",
+      "gay",
+      "ngan",
+      "rung",
+      "toc"
+    ],
+    "64892985DOVE_KemXaSerumBIOTINNganGayRungToc_300G_Tuyp": [
+      "biotin",
+      "gay",
+      "kem",
+      "ngan",
+      "rung",
+      "serum",
+      "toc",
+      "xa"
+    ],
+    "64892989DOVE_DauGoiCollagenBongBenh_640g_chai": [
+      "benh",
+      "bong",
+      "collagen"
+    ],
+    "64893642VASELINE_SDT_GlutaHyaBanDem_300ML_tuyp": [
+      "ban",
+      "dem",
+      "gluta",
+      "hya",
+      "sdt"
+    ],
+    "64898034VIM_VienThaVeSinhBonCauHuongBacHa_180g_vi": [
+      "bac",
+      "bon",
+      "cau",
+      "ha",
+      "ve",
+      "vi",
+      "vien"
+    ],
+    "64898646DOVE_DauGoiSerumOaiHuongVaoNep_640g_chai": [
+      "nep",
+      "serum",
+      "vao"
+    ],
+    "64898648DOVE_DauGoiSerumHoaSenOngMem_640g_chai": [
+      "hoa",
+      "mem",
+      "sen",
+      "serum"
+    ],
+    "64898654DOVE_KemU_HYABIOTIN_NganGayRungToc_300ML_Hu": [
+      "biotin",
+      "gay",
+      "hya",
+      "kem",
+      "ngan",
+      "rung",
+      "toc"
+    ],
+    "64898657DOVE_KemUHYACongCERAMIDEPhucHoiHuTon_300ML_Hu": [
+      "ceramide",
+      "hoi",
+      "hu",
+      "kem",
+      "phuc",
+      "ton"
+    ],
+    "64898659DOVE_KemXaSerumHoaSenOngMem_610G_chai": [
+      "hoa",
+      "kem",
+      "mem",
+      "sen",
+      "serum",
+      "xa"
+    ],
+    "64899701SUNLIGHT_NRC_ThienNhienLoHoiPha_2kg_Tui": [
+      "hoi",
+      "lo",
+      "nhien",
+      "nrc",
+      "thien"
+    ],
+    "64899705SUNLIGHT_NRC_MATCHA_TraNhatVoi_2kg_Tui": [
+      "matcha",
+      "nrc",
+      "tra",
+      "voi"
+    ],
+    "64913670VASELINE_SDT_GlutaHya_BaoVeVaDuongSangDa_300ml_Tuyp": [
+      "bao",
+      "da",
+      "duong",
+      "gluta",
+      "hya",
+      "sang",
+      "sdt",
+      "va",
+      "ve"
+    ],
+    "64916212CLOSEUP_KDR_WhiteNowKhoangTrangTuNhien_100g_bo 2_bo": [
+      "nhien",
+      "now",
+      "trang",
+      "tu",
+      "white"
+    ],
+    "64916214CLOSEUP_KDR_WhiteNowTinhTheBlueSapphire_100g_bo_2": [
+      "blue",
+      "now",
+      "the",
+      "tinh",
+      "white"
+    ],
+    "64918386OMO_NuocGiatThienNhienNgotNgao_2.8kg_tui": [
+      "nhien",
+      "nuoc",
+      "thien"
+    ],
+    "64927135DOVE_DauGoiCERAMIDEPhucHoiHuTon_190G_Chai": [
+      "ceramide",
+      "hoi",
+      "hu",
+      "phuc",
+      "ton"
+    ],
+    "64932205SUNLIGHT_NLS_HuongThienThaoVaThong_2.7kg_tui": [
+      "nls",
+      "thao",
+      "thien",
+      "va"
+    ],
+    "64936909SURF_NG_HuongnuochoaHuongPhan_3.1kg_tui": [
+      "ng",
+      "phan"
+    ],
+    "64937345COMFORT_CSCS_HNH_ThienNhienQuyenRu_3.1L_Tui_": [
+      "cscs",
+      "hnh",
+      "nhien",
+      "quyen",
+      "ru",
+      "thien"
+    ],
+    "64949938HAZELINE_SuaTamSangMinHuongYenMachDauTam_670g_chai": [
+      "mach",
+      "min",
+      "sang",
+      "yen"
+    ],
+    "64949940HAZELINE_SuaTamSangMinMatchaLuuDo_670g_chai": [
+      "do",
+      "luu",
+      "matcha",
+      "min",
+      "sang"
+    ],
+    "64949944HAZELINE_SuaTamSangMinHuongYenMachDauTam_800g_chai": [
+      "mach",
+      "min",
+      "sang",
+      "yen"
+    ],
+    "64949946HAZELINE_SuaTamFragranceHuongSuaGaoHoaNhai_800g": [
+      "hoa"
+    ],
+    "64949948HAZELINE_SuaTamSangMinSuaOngChuaHoaLy_800g_chai": [
+      "chua",
+      "hoa",
+      "min",
+      "sang",
+      "800g",
+      "chai"
+    ],
+    "64949952HAZELINE_SuaTamSangMinHuongYenMachDauTam_900g_Tui": [
+      "mach",
+      "min",
+      "sang",
+      "yen"
+    ],
+    "64949960HAZELINE_SuaTamSangMinSuaOngChuaHoaLy_1kg_chai": [
+      "chua",
+      "hoa",
+      "min",
+      "sang",
+      "1kg",
+      "chai"
+    ],
+    "64952918CLEAR_DauGoi9ThaoDuocCoTruyen_moi_340g_Chai": [
+      "co",
+      "duoc",
+      "moi",
+      "thao",
+      "truyen"
+    ],
+    "64955362SUNLIGHT_VienRuaChen5trong1_28X17.5G_hop": [
+      "chen",
+      "rua",
+      "trong",
+      "vien"
+    ],
+    "64958421LIFEBUOY_SuaTamGiamMunTraXanhKhoQua_270G_Chai": [
+      "qua",
+      "tra",
+      "xanh"
+    ],
+    "64958423LIFEBUOY_SuaTamSangDaThaoDuocVaHoaSen_270G_Chai": [
+      "da",
+      "duoc",
+      "hoa",
+      "sang",
+      "sen",
+      "thao",
+      "va"
+    ],
+    "64974218PONDS_KCN_DuongSangUVMRCL_BRIGHT_50g_Tuyp": [
+      "duong",
+      "kcn",
+      "sang",
+      "uvmrcl",
+      "bright",
+      "50g",
+      "tuyp"
+    ],
+    "64974218PONDS_KCN_DuongSangUVMRCL_BRIGHT_50g_Tuyp_hop": [
+      "duong",
+      "kcn",
+      "sang",
+      "uvmrcl",
+      "bright",
+      "50g",
+      "tuyp"
+    ],
+    "64974219PONDS_KCN_DuongAmUVMRCL_HYDRATE_50g_Tuyp": [
+      "am",
+      "duong",
+      "kcn",
+      "uvmrcl",
+      "hydrate",
+      "50g",
+      "tuyp"
+    ],
+    "64974219PONDS_KCN_DuongAmUVMRCL_HYDRATE_50g_Tuyp_hop": [
+      "am",
+      "duong",
+      "kcn",
+      "uvmrcl",
+      "hydrate",
+      "50g",
+      "tuyp"
+    ],
+    "64974220PONDS_KCN_KiemDauUVMRCL_MATTE_50g_Tuyp": [
+      "kcn",
+      "uvmrcl",
+      "matte",
+      "kiem",
+      "dau",
+      "50g",
+      "tuyp"
+    ],
+    "64974220PONDS_KCN_KiemDauUVMRCL_MATTE_50g_Tuyp_hop": [
+      "kcn",
+      "uvmrcl",
+      "matte",
+      "kiem",
+      "dau",
+      "50g",
+      "tuyp"
+    ],
+    "64975725CLEAR_DauGoiSachGauGungVaHoaCuc_630g": [
+      "cuc",
+      "gau",
+      "gung",
+      "hoa",
+      "sach",
+      "va"
+    ],
+    "64978879KNORR_NuocMamNgonTron_Vi_750mL_chai": [
+      "nuoc",
+      "vi"
+    ],
+    "64978882Knorr_Nuocmamngontronvi500ml": [],
+    "64991693DOVE_SerumPhucHoiHuTon_77ml_chai": [
+      "hoi",
+      "hu",
+      "phuc",
+      "serum",
+      "ton"
+    ],
+    "64993362PS_KDR_ThaoDuoc_150g_ong": [
+      "duoc",
+      "thao"
+    ],
+    "64997313CLEAR_DauGoiSachGauGungVaHoaCuc_340g": [
+      "cuc",
+      "gau",
+      "gung",
+      "hoa",
+      "sach",
+      "va"
+    ],
+    "65069436OMO_NuocGiatMaticSachThomVuotTroi_3.9Kg_Tui": [
+      "matic",
+      "nuoc",
+      "sach",
+      "thom",
+      "troi",
+      "vuot"
+    ],
+    "65080493CLOSEUP_KDR_WhiteNowMorningKiss_100g_ong": [
+      "now",
+      "white"
+    ],
+    "65080495CLOSEUP_KDR_WhiteNowBeautyGlow_100g_ong": [
+      "now",
+      "white"
+    ],
+    "65081082BESTFOODS_HatNemXuongThitvaTom_900g_goi": [],
+    "65083287CLOSEUP_KDR_WhiteNowSparklingSmile_100g_ong": [
+      "now",
+      "white"
+    ],
+    "65085282DOVE_ST_SerumDuongTheSangDaGlowRecharge_547ml_chai": [
+      "da",
+      "duong",
+      "sang",
+      "serum",
+      "the"
+    ],
+    "65086962SURF_NRC_HuongChanhSa_3.4kg_can": [
+      "can",
+      "chanh",
+      "nrc",
+      "sa"
+    ],
+    "65086964SURF_NRC_HuongTraXanhVaLaDua_3.4kg_can": [
+      "can",
+      "dua",
+      "nrc",
+      "tra",
+      "va",
+      "xanh"
+    ],
+    "65086966SUNLIGHT_NRC_ChanhMoi_3.1kg_tui": [
+      "chanh",
+      "moi",
+      "nrc"
+    ],
+    "65086974SURF_NRC_HuongChanhSa_3.2kg_tui": [
+      "chanh",
+      "nrc",
+      "sa"
+    ],
+    "65086976SURF_NRC_HuongTraXanhLa Dua_3.2kg_tui": [
+      "dua",
+      "nrc",
+      "tra",
+      "xanh"
+    ],
+    "65088940OMO_NuocGiatMaticSachThomVuotTroi_2.9kg_tui": [
+      "matic",
+      "nuoc",
+      "sach",
+      "thom",
+      "troi",
+      "vuot"
+    ],
+    "65225559VIM_BotTuyetDaNang_500ml_chai": [
+      "bot",
+      "da",
+      "nang"
+    ],
+    "65243007OMO_VienGiatHuongTinhTe_210g_Hop": [
+      "te",
+      "tinh",
+      "vien"
+    ],
+    "65251399CLEARMEN_Daugoi_MatLanhBacHa_350G_Chai": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "65251401CLEAR_MEN_DauGoiNuocHoaDeepOcean_350g_Chai": [
+      "hoa",
+      "nuoc"
+    ],
+    "65251427CLEAR_DauGoiMatLanhBacHa_350G_Chai": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "65254210CLOSEUP_KDR_TrangRangThanHoatTinhVaBacHa_180g_ong": [
+      "bac",
+      "ha",
+      "hoat",
+      "rang",
+      "than",
+      "tinh",
+      "trang",
+      "va"
+    ],
+    "65471400LIFEBUOY_SuaTamSuaDuongAmTet899_Chai": [
+      "am",
+      "duong"
+    ],
+    "67468781CLOSEUP_KDR_KimCuong_100G_Ong": [],
+    "67581743VIM_VienTreoBoncauLavender_55g_vien": [
+      "boncau",
+      "lavender",
+      "treo",
+      "vien"
+    ],
+    "67841245CLEAR_DauGoiThaoDuoc_900g_chai": [
+      "duoc",
+      "thao"
+    ],
+    "67863683Vim_500": [
+      "500",
+      "chai"
+    ],
+    "67905106CLEAR_DauGoiThaoDuoc_630g_Chai": [
+      "duoc",
+      "thao"
+    ],
+    "67983556TRESEMME_DauXaSalonDetox_620g_chai": [
+      "detox",
+      "salon",
+      "xa"
+    ],
+    "68142934PS_BCDR_WhiteDetox_48x1PC": [
+      "bcdr",
+      "detox",
+      "pc",
+      "white"
+    ],
+    "68173959LIFEBUOY_xbc_matchavakhoqua_90g_banh": [],
+    "68173961LIFEBUOY_xabongcucchamsocda_90g_banh": [
+      "bong",
+      "cham",
+      "cuc",
+      "da",
+      "soc",
+      "xa"
+    ],
+    "68173963LIFEBUOY_xabongcucthiennhien_90g_banh": [],
+    "68173967LIFEBUOY_xabongcucbaovevuottroi_90g_banh": [],
+    "68173971LIFEBUOY_xabongcucmatlanhsangkhoai_90g_banh": [
+      "bong",
+      "cuc",
+      "khoai",
+      "lanh",
+      "mat",
+      "sang",
+      "xa"
+    ],
+    "68181862KDR_CLOSEUP_ThomMatLocDe_230g_Ong": [
+      "mat",
+      "thom"
+    ],
+    "68372938NSM_PS_ProComplete_500ml_Chai": [
+      "pro"
+    ],
+    "68430335TRESEMME_DauGoiSalonDetox_640g_chai": [
+      "detox",
+      "salon"
+    ],
+    "68477287CLEAR_daugoimatlanhbacha_340g_chai": [
+      "daugoimatlanhbacha"
+    ],
+    "68477289CLEAR_daugoimatlanhbacha_170g_chai": [
+      "daugoimatlanhbacha"
+    ],
+    "68477291CLEAR_DauGoiMatLanhBacHa_1.4kg_chai": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "68477297CLEAR_DauGoiMatLanhBacHa_630g_Chai": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "68477299CLEAR_daugoimatlanhbacha_880g_chai": [
+      "daugoimatlanhbacha"
+    ],
+    "68477339CLEARMEN_DauGoiMemSachSau_630g_chai": [
+      "mem",
+      "sach",
+      "sau"
+    ],
+    "68477341CLEARMEN_DauGoiMemSachSau_900g_chai": [
+      "mem",
+      "sach",
+      "sau"
+    ],
+    "68483540LIFEBUOY_DungdichxitkhuanBVVuottroi_50ml_chai": [
+      "vuottroi"
+    ],
+    "68509855LIFEBUOY_Daugoimemmuotkhangkhuan_640g_chai": [],
+    "68510626CLEAR_DauGoiHoaAnhDaoBangLanh_630G_chai": [
+      "anh",
+      "dao",
+      "hoa",
+      "lanh"
+    ],
+    "68510639TRESEMME_DauGoiSalonDetox_850g_chai": [
+      "detox",
+      "salon"
+    ],
+    "68523193TRESEMME_DauGoiVaoNepMuotMa_640g_Chai": [
+      "ma",
+      "nep",
+      "vao"
+    ],
+    "68523195TRESEMME_DauGoiVaoNepMuotMa_850g_chai": [
+      "ma",
+      "nep",
+      "vao"
+    ],
+    "68523201TRESEMME_dauxavaonepmuotma_620g_chai": [
+      "ma",
+      "nep",
+      "vao",
+      "xa"
+    ],
+    "68554727VASELINE_Sdt_TrangDa10LoiIch_200ml_Chai": [
+      "da",
+      "sdt",
+      "trang"
+    ],
+    "68554729VASELINE_Sdt_TrangDa10LoiIch_350ml_Chai": [
+      "da",
+      "sdt",
+      "trang"
+    ],
+    "68572372KemduongtrangcaocapbanngayPONDS_50g_hop": [],
+    "68572376Kemduongtrangcaocapbandem_PONDS_50g_hop": [
+      "ban",
+      "cao",
+      "cap",
+      "dem",
+      "duong",
+      "kem",
+      "trang"
+    ],
+    "68586700KNORR_tuongotcaydam_450g_chai": [
+      "caydam",
+      "tuongot"
+    ],
+    "68602392COMFORT_DamDacHuongBanMai_5L_chai": [
+      "ban",
+      "dac",
+      "dam",
+      "mai"
+    ],
+    "68602394COMFORT_DamDacChoDaNhayCam_5L_chai": [
+      "cam",
+      "da",
+      "dac",
+      "dam"
+    ],
+    "68623345SUNLIGHT_NLS_TinhdauthaomocHoahaBacha_3.6kg_tui": [
+      "bacha",
+      "hoaha",
+      "nls",
+      "tinhdauthaomoc"
+    ],
+    "68632290SUNSILK_DG_ongmuotrangngoi_320g_chai": [
+      "dg",
+      "ngoi",
+      "rang"
+    ],
+    "68632294SUNSILK_DauGoiOngMuotRangNgoi_1.4kg_chai": [
+      "ngoi",
+      "rang"
+    ],
+    "68632302SUNSILK_daugoimemmuotdieuky_320g_chai": [
+      "dieu",
+      "ky",
+      "mem"
+    ],
+    "68632306SUNSILK_DauGoiMemMuotDieuKy_1.4kg_chai": [
+      "dieu",
+      "ky",
+      "mem"
+    ],
+    "68634517SUNSILK_dauxaongmuotrangngoi_320g_chai": [
+      "ngoi",
+      "rang",
+      "xa"
+    ],
+    "68634523SUNSILK_dauxamemmuotdieuky_320g_chai": [
+      "dieu",
+      "ky",
+      "mem",
+      "xa"
+    ],
+    "68634525SUNSILK_dauxanganrungtoc_320g_chai": [
+      "ngan",
+      "rung",
+      "toc",
+      "xa"
+    ],
+    "68634527SUNSILK_dauxa_memmuottoahuong_320g_chai": [
+      "dauxa",
+      "mem"
+    ],
+    "68683328Simple_Nuochoahonglamdiudakhongcon_200ml": [],
+    "68685702VIM_tayruatrangsangOaihuongthanhoattinh_870ml_chai": [],
+    "68685711VIM_GeltayruatrangsangHuongChanhsa_870ml_chai": [],
+    "68701125Vim_880": [
+      "880ml",
+      "chai"
+    ],
+    "68724695PONDS_SRM_SangDaCaoCapFWRadianceEvenTone_100g_Tuyp": [
+      "cao",
+      "cap",
+      "da",
+      "sang"
+    ],
+    "68727927SUNLIGHT_NLS_TinhdauthaomocHoahaBacha_1kg_Chai": [
+      "bacha",
+      "hoaha",
+      "nls",
+      "tinhdauthaomoc"
+    ],
+    "68727938SUNLIGHT_NLS_TinhdauthaomocHoahaBacha_3.6kg_can": [
+      "bacha",
+      "can",
+      "hoaha",
+      "nls",
+      "tinhdauthaomoc"
+    ],
+    "68737018KDR_PS_BaoVe123_230g_Ong": [
+      "bao",
+      "ve"
+    ],
+    "68740433CLEAR_DauGoiNam3in1SachNhanh_630g_chai": [
+      "nam",
+      "sach"
+    ],
+    "68740437CLEAR_daugoinam3in1matlanh_630g_chai": [],
+    "68755997LIFEBUOY_Daugoiduongtoconga_320g_chai": [],
+    "68755999LIFEBUOY_DG_Duongtoconga_640g_chai": [
+      "dg"
+    ],
+    "68758564KNORR_tuongot_220g_chai": [
+      "tuongot"
+    ],
+    "68758568KNORR_tuongotcaydam_220g_chai": [
+      "caydam",
+      "tuongot"
+    ],
+    "68802287PS_BanChaiLongToSachHieuQua_2x1PC_Bo": [
+      "ban",
+      "chai",
+      "long",
+      "pc",
+      "qua",
+      "sach",
+      "to"
+    ],
+    "68802293PS_BanChaiLongToMemMai_2x1PC_Bo": [
+      "ban",
+      "chai",
+      "long",
+      "mai",
+      "mem",
+      "pc",
+      "to"
+    ],
+    "68802295PS_BanChaiLongToMemMai_3x1PC_Bo": [
+      "ban",
+      "chai",
+      "long",
+      "mai",
+      "mem",
+      "pc",
+      "to"
+    ],
+    "68802297PS_BCDR_ThanHoatTinh_Bo_2": [
+      "bcdr",
+      "hoat",
+      "than",
+      "tinh"
+    ],
+    "68802299PS_BCDR_ThanHoatTinhMP3_Bo": [
+      "bcdr",
+      "hoat",
+      "than",
+      "tinh"
+    ],
+    "68802301PS_BCDR_ThanHoatTinh_Don": [
+      "bcdr",
+      "hoat",
+      "than",
+      "tinh"
+    ],
+    "68806800KNORR_GVHC_cakho_28g_day": [
+      "gvhc"
+    ],
+    "68806802KNORR_GVHCcanhchua_30g_day": [],
+    "68806803KNORR_GVHC_thitkho_28g_day": [
+      "gvhc"
+    ],
+    "68806804KNORR_GVHC_thitkhotau_28g_day": [
+      "gvhc"
+    ],
+    "68827846PS_KDR_thanhoattinh180g": [],
+    "68827848PS_KDR_TRANGRANGTHANHOATTINHVATRE_230G_ong": [],
+    "68827850KDR_PS_MuoiHongVaHoaCuc_180g_Ong": [
+      "cuc",
+      "hoa",
+      "hong",
+      "muoi",
+      "va"
+    ],
+    "68827852KDR_PS_MuoiHongVaHoaCuc_230g_ong": [
+      "cuc",
+      "hoa",
+      "hong",
+      "muoi",
+      "va"
+    ],
+    "68827856PS_KDR_traXanh230g": [
+      "tra",
+      "xanh"
+    ],
+    "68827858KDR_PS_TraXanh_100g_Ong": [
+      "tra",
+      "xanh"
+    ],
+    "68827862KDR_PS_Baking_SodaVaHuongThao_180g_ong": [
+      "thao",
+      "va"
+    ],
+    "68827864KDR_PS_BakingSodaHuongThao_230g_ong": [
+      "thao"
+    ],
+    "68834054CLEAR_DauGoi48gioSachGauNgua_630g_chai": [
+      "gau",
+      "ngua",
+      "sach"
+    ],
+    "68834056CLEAR_DauGoi48GioSachGauNgua_880g_chai": [
+      "gau",
+      "ngua",
+      "sach"
+    ],
+    "68860477PS_BanChaiDanhRangMuoiDaHimalaya_1_Cay": [
+      "ban",
+      "chai",
+      "da",
+      "danh",
+      "muoi",
+      "rang"
+    ],
+    "68860479PS_BanChaiDanhRangMuoiTre_48_Cay": [
+      "ban",
+      "chai",
+      "danh",
+      "muoi",
+      "rang"
+    ],
+    "68860481BCDR_PS_MuoiDaHimalaya_Bo_2": [
+      "bcdr",
+      "da",
+      "muoi"
+    ],
+    "68875672Hazeline_suaruamatnghehoacuc_100g_tuyp": [],
+    "68875674Hazeline_suaruamatnghehoacuc_50g_tuyp": [],
+    "68875676Hazeline_suaruamatyenmachvadautam_100g_tuyp": [
+      "mach",
+      "mat",
+      "rua",
+      "va",
+      "yen"
+    ],
+    "68875679Hazeline_suaruamat_yenmachvadautam_50g_tuyp": [
+      "mach",
+      "mat",
+      "rua",
+      "va",
+      "yen"
+    ],
+    "68891325Lifebuoy_suatamtraxanhkhoqua800g": [],
+    "68891327LIFEBUOY_SuaTamThanHoatTinhCamgao_800g_Chai": [
+      "hoat",
+      "than",
+      "tinh"
+    ],
+    "68891334LIFEBUOY_SuaTamChamSocDa_1Kg_chai": [
+      "cham",
+      "da",
+      "soc"
+    ],
+    "68891336LIFEBUOY_SuaTamBaoVeVuotTroi_800G_Tui": [
+      "bao",
+      "troi",
+      "ve",
+      "vuot"
+    ],
+    "68891339LIFEBUOY_SuaTamChamSocDa_800g_tui": [
+      "cham",
+      "da",
+      "soc"
+    ],
+    "68891347HAZELINE_SuaTamMatchaLuuDo_Xanh_900g_Tui": [
+      "do",
+      "luu",
+      "matcha",
+      "xanh"
+    ],
+    "68902595SUNSILK_DauXaOngMuotRangNgoi_den_640g_chai": [
+      "den",
+      "ngoi",
+      "rang",
+      "xa"
+    ],
+    "68902599SUNSILK_DauXaMemMuotDieuKyVang_640g_chai": [
+      "dieu",
+      "ky",
+      "mem",
+      "vang",
+      "xa"
+    ],
+    "68902605SUNSILK_DauGoiNganRungToc_650g_chai": [
+      "ngan",
+      "rung",
+      "toc"
+    ],
+    "68902607SUNSILK_DauGoiMemMuotToaHuong_650g_Chai": [
+      "daugoi",
+      "mem"
+    ],
+    "68902611SUNSILK_DauGoiOngMuotRangNgoi_Den_170g_Chai": [
+      "den",
+      "ngoi",
+      "rang"
+    ],
+    "68902615SUNSILK_DauGoiOngMuotRangNgoi_Den_650g_Chai": [
+      "den",
+      "ngoi",
+      "rang"
+    ],
+    "68902619SUNSILK_DauGoiOngMuotRangNgoiDen_900g_chai": [
+      "den",
+      "ngoi",
+      "rang"
+    ],
+    "68902623SUNSILK_DauGoiMemMuotDieuKy _Vang_170g_Chai": [
+      "dieu",
+      "ky",
+      "mem",
+      "vang"
+    ],
+    "68902627SUNSILK_DauGoiMemMuotDieuKy_Vang_650g_Chai": [
+      "dieu",
+      "ky",
+      "mem",
+      "vang"
+    ],
+    "68902629SUNSILK_DauGoiMemMuotDieuKy_Vang_900g_Chai": [
+      "dieu",
+      "ky",
+      "mem",
+      "vang"
+    ],
+    "68908118CLOSEUP_KDR_TrangRangViDua_180g_Ong": [
+      "dua",
+      "rang",
+      "trang",
+      "vi",
+      "180g",
+      "ong"
+    ],
+    "68908120KDR_CLOSEUP_TrangRangViDua_230g_ong": [
+      "dua",
+      "rang",
+      "trang",
+      "vi",
+      "230g",
+      "ong"
+    ],
+    "68908122KDR_CLOSEUP_TrangRangMuoiBien_180g_Ong": [
+      "bien",
+      "muoi",
+      "rang",
+      "trang"
+    ],
+    "68909046SURF_NG_huongcohoadieuki_3.3kg_tui": [
+      "ng"
+    ],
+    "68909047SURF_NG_huongsuongmaidiumat_3.3kg_tui": [
+      "ng"
+    ],
+    "68912695TRESEMME_DauGoiVaoNepMuotMa_480g_Chai": [
+      "ma",
+      "nep",
+      "vao"
+    ],
+    "68912697TRESEMME_DauXaVaoNepMuotMa_480g_Chai": [
+      "ma",
+      "nep",
+      "vao",
+      "xa"
+    ],
+    "68912975SURF_NG_HUONGNUOCHOA_3.1KG": [
+      "ng"
+    ],
+    "68913731VASELINE_SuaDuongTheSunPollutionPro_200ml_Chai": [
+      "duong",
+      "pro",
+      "the"
+    ],
+    "68913733VASELINE_SuaDuongTheSunPollutionPro_350ml_Chai": [
+      "duong",
+      "pro",
+      "the"
+    ],
+    "68942954CLEARMEN_DauGoiMatLanhBacHa_170g_Chai": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "68942956CLEARMEN_DauGoiMatLanhBacHa_340g_Chai": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "68942958CLEARMEN_DauGoiMatLanhBacHa_630g_chai": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "68942960CLEARMEN_DauGoiMatLanhBacHa_900g_chai": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "69566277AXE_XitNganMuiToanThanIceChill_135ml_chai": [
+      "ngan",
+      "than",
+      "toan"
+    ],
+    "69566278AXE_NamXitNganMuiToanThanDark_135ml_chai": [
+      "nam",
+      "ngan",
+      "than",
+      "toan"
+    ],
+    "69566281AXE_NamXitNganMuiToanThanApollo_135ml_chai": [
+      "nam",
+      "ngan",
+      "than",
+      "toan"
+    ],
+    "69566283AXE_NamXitNganMuiToanThanBlack_135ml_chai": [
+      "nam",
+      "ngan",
+      "than",
+      "toan"
+    ],
+    "69566284AXE_NamXitNganMuiToanThanGold_135ml_chai": [
+      "nam",
+      "ngan",
+      "than",
+      "toan"
+    ],
+    "69569175Lifebuoy_XabongcucBaoVeVuottroi_2x90g_Bo": [
+      "bao",
+      "ve",
+      "vuottroi"
+    ],
+    "69580390HAZELINE_SuaTam_SachMunRangNgoi_MatchaLuuDoXanh_670g_chai": [
+      "do",
+      "luu",
+      "matcha",
+      "ngoi",
+      "rang",
+      "sach",
+      "xanh"
+    ],
+    "69580392HAZELINE_SuaTamYenMachDauTamHong_670g_chai": [
+      "hong",
+      "mach",
+      "yen"
+    ],
+    "69608135VASELINE_TinhChatDuongTheSangDaNangTong_300ml_Tuyp": [
+      "chat",
+      "da",
+      "duong",
+      "nang",
+      "sang",
+      "the",
+      "tinh"
+    ],
+    "69635348LIFEBUOY_NuocRuaTayVitaminBaoVeVuotTroi_450g": [
+      "bao",
+      "nuoc",
+      "rua",
+      "tay",
+      "troi",
+      "ve",
+      "vitamin",
+      "vuot"
+    ],
+    "69635350LIFEBUOY_NuocRuaTayVitaminSuaDuongAm_450g": [
+      "am",
+      "duong",
+      "nuoc",
+      "rua",
+      "tay",
+      "vitamin"
+    ],
+    "69635352LIFEBUOY_NRT_VitaminChanhKhuMui_450g_chai": [
+      "chanh",
+      "vitamin"
+    ],
+    "69635355LIFEBUOY_NuocRuaTayVitaminSuaDuongAm_180g": [
+      "am",
+      "duong",
+      "nuoc",
+      "rua",
+      "tay",
+      "vitamin"
+    ],
+    "69635381LIFEBUOY_NuocRuaTayVitaminBaoVeVuotTroi_180g": [
+      "bao",
+      "nuoc",
+      "rua",
+      "tay",
+      "troi",
+      "ve",
+      "vitamin",
+      "vuot"
+    ],
+    "69635383LIFEBUOY_NuocRuaTayVitaminChanhKhuMui_180g": [
+      "chanh",
+      "nuoc",
+      "rua",
+      "tay",
+      "vitamin"
+    ],
+    "69635429SURF_BotGiatHuongNuocHoaDuyenDang_5.3kg_goi": [
+      "bot",
+      "hoa",
+      "nuoc"
+    ],
+    "69635432SURF_BotGiatHuongNuocXaVaiNgatHuongXuan_5.5kg_goi": [
+      "bot",
+      "nuoc",
+      "vai",
+      "xa",
+      "xuan"
+    ],
+    "69639190Simple_SRM_Duongamdatrongkhoeminmang_150ml": [],
+    "69639191Simple_GRM_thanhkhietgiambongnhon_150ml": [],
+    "69647251LIFEBUOY_NuocRuaTayVitaminBaoVeVuotTroi_1kg_tui": [
+      "bao",
+      "nuoc",
+      "rua",
+      "tay",
+      "troi",
+      "ve",
+      "vitamin",
+      "vuot"
+    ],
+    "69647253LIFEBUOY_NuocRuaTayVitaminSuaDuongAm_1kg_tui": [
+      "am",
+      "duong",
+      "nuoc",
+      "rua",
+      "tay",
+      "vitamin"
+    ],
+    "69647255LIFEBUOY_NuocRuaTayVitaminBaoVeVuotTroi_400g_tui": [
+      "bao",
+      "nuoc",
+      "rua",
+      "tay",
+      "troi",
+      "ve",
+      "vitamin",
+      "vuot"
+    ],
+    "69647257LIFEBUOY_NuocRuaTayVitaminSuaDuongAm_400g_tui": [
+      "am",
+      "duong",
+      "nuoc",
+      "rua",
+      "tay",
+      "vitamin"
+    ],
+    "69647259LIFEBUOY_NuocRuaTayVitaminChanhKhuMui_400g_tui": [
+      "chanh",
+      "nuoc",
+      "rua",
+      "tay",
+      "vitamin"
+    ],
+    "69652437CLEAR_DauGoi9ThaoDuocCoTruyen_340g_Chai": [
+      "co",
+      "duoc",
+      "thao",
+      "truyen"
+    ],
+    "69652439CLEAR_DauGoi9ThaoDuocCoTruyen_630g_Chai": [
+      "co",
+      "duoc",
+      "thao",
+      "truyen"
+    ],
+    "69664127Vaseline_SDT_GlutaHya_Duongsangdavang330ml": [
+      "da",
+      "duong",
+      "gluta",
+      "hya",
+      "sang",
+      "sdt",
+      "vang"
+    ],
+    "69664128Vaseline_SDT_GlutaHya_Duongsangdahong330ml": [
+      "da",
+      "duong",
+      "gluta",
+      "hong",
+      "hya",
+      "sang",
+      "sdt"
+    ],
+    "69671713SUNLIGHT_Kemtaychuyendung_690g_chai": [],
+    "69694551SUNLIGHT_NuocRuaChenChanh400g_chai": [
+      "chanh",
+      "chen",
+      "nuoc",
+      "rua"
+    ],
+    "69694553SUNLIGHT_NuocRuaChenChanh_750g": [
+      "chanh",
+      "chen",
+      "nuoc",
+      "rua"
+    ],
+    "69694559SUNLIGHT_NuocRuaChenChanh_3.6kg_can": [
+      "can",
+      "chanh",
+      "chen",
+      "nuoc",
+      "rua"
+    ],
+    "69694561SUNLIGHT_NuocRuaChenChanh_750g_tui": [
+      "chanh",
+      "chen",
+      "nuoc",
+      "rua"
+    ],
+    "69694570SUNLIGHT_NuocRuaChenChanh_3.5kg_tui": [
+      "chanh",
+      "chen",
+      "nuoc",
+      "rua"
+    ],
+    "69704319SUNLIGHT_NLS_BIOSHIELD_HuongChanhYuzuVaSa_1kg_chai": [
+      "bioshield",
+      "chanh",
+      "nls",
+      "sa",
+      "va",
+      "yuzu"
+    ],
+    "69704321SUNLIGHT_HuongChanhYuzuSa_3.6kg_can": [
+      "can",
+      "chanh",
+      "sa",
+      "yuzu"
+    ],
+    "69704323SUNLIGHT_NLS_BIOSHIELD_HuongChanhYuzuSa_3.4kg_tui": [
+      "bioshield",
+      "chanh",
+      "nls",
+      "sa",
+      "yuzu"
+    ],
+    "69704325SUNLIGHT_NLS_BIOSHIELD_HuongChanhYuzuVaSa_2kg_tui": [
+      "bioshield",
+      "chanh",
+      "nls",
+      "sa",
+      "va",
+      "yuzu"
+    ],
+    "69704329SUNLIGHT_NLS_BIOSHIELD_HuongQueVaCamBergamot_1kg_chai": [
+      "bergamot",
+      "bioshield",
+      "cam",
+      "nls",
+      "que",
+      "va"
+    ],
+    "69704331SUNLIGHT_NLS_BIOSHIELD_HuongQueVaCamBergamot_3.6kg_can": [
+      "bergamot",
+      "bioshield",
+      "cam",
+      "can",
+      "nls",
+      "que",
+      "va"
+    ],
+    "69704333SUNLIGHT_NLS_BIOSHIELD_HuongQue_Cam_Bergamot_3.4_kg_tui": [
+      "bergamot",
+      "bioshield",
+      "cam",
+      "nls",
+      "que"
+    ],
+    "69704626LIFEBUOY_NRT_VitaminMatchaVaNhaDam_450g_chai": [
+      "dam",
+      "matcha",
+      "nha",
+      "va",
+      "vitamin"
+    ],
+    "69716307LUX_SuaTamBotanicalsHuongPhongLanQuyenRu_570g_chai": [
+      "lan",
+      "phong",
+      "quyen",
+      "ru"
+    ],
+    "69716309LUX_SuaTamBotanicalsHuongHongPhapNongNan_570g_chai": [
+      "hong"
+    ],
+    "69719225CLEARMEN_DGSachGauHuongNuocHoaBienHoPhach_600g_Chai": [
+      "bien",
+      "dg",
+      "gau",
+      "ho",
+      "hoa",
+      "nuoc",
+      "phach",
+      "sach"
+    ],
+    "69719226CLEARMEN_DGSachGauHuongNuocHoaGoVaPhongLu_340g_Chai": [
+      "dg",
+      "gau",
+      "hoa",
+      "nuoc",
+      "phong",
+      "sach",
+      "va"
+    ],
+    "69719227CLEARMEN_DGSachGauHuongNuocHoaBienVaHoPhach_340g_Chai": [
+      "bien",
+      "dg",
+      "gau",
+      "ho",
+      "hoa",
+      "nuoc",
+      "phach",
+      "sach",
+      "va"
+    ],
+    "69719228CLEARMEN_DGSachGauHuongNuocHoaBienHoPhach_840g_chai": [
+      "bien",
+      "dg",
+      "gau",
+      "ho",
+      "hoa",
+      "nuoc",
+      "phach",
+      "sach"
+    ],
+    "69719229CLEARMEN_DGSachGauHuongNuocHoaGoVaPhongLu_600g_Chai": [
+      "dg",
+      "gau",
+      "hoa",
+      "nuoc",
+      "phong",
+      "sach",
+      "va"
+    ],
+    "69727122DOVE_NuLanKhuMuiNourishedVaSmooth_40ml_chai": [
+      "lan",
+      "nu",
+      "va"
+    ],
+    "69727125DOVE_NuXitKhuMuiPowderSoft_135ML_chai": [
+      "nu"
+    ],
+    "69727126DOVE_NuXitKhuMuiNourishedSmooth_135ml_chai": [
+      "nu"
+    ],
+    "69727128REXONA_NamXitKhuMuiInviAntibac135ML_Chai": [
+      "nam"
+    ],
+    "69756932SUNLIGHT_NLS_Tinh_DauThaoMoc_H_Hoa_Lavender_1kg_chai": [
+      "hoa",
+      "lavender",
+      "moc",
+      "nls",
+      "thao",
+      "tinh"
+    ],
+    "69756934SUNLIGHT_NLS_TinhDauThaoMocHHoaLavender_3.6kg_chai": [
+      "hoa",
+      "lavender",
+      "moc",
+      "nls",
+      "thao",
+      "tinh"
+    ],
+    "69756936SUNLIGHT_NLS_TinhDauThaoMocHHoaLavender_3.6kg_tui": [
+      "hoa",
+      "lavender",
+      "moc",
+      "nls",
+      "thao",
+      "tinh"
+    ],
+    "69758272Lifebuoy_suatamsangdathaoduocvahoasen800g": [
+      "da",
+      "duoc",
+      "hoa",
+      "sang",
+      "sen",
+      "suatam",
+      "thao",
+      "va"
+    ],
+    "69777690DOVE_NuLanKhuMuiT.ChatSangDaNIA_Collagen_45ml_chai": [
+      "chat",
+      "collagen",
+      "da",
+      "lan",
+      "nia",
+      "nu",
+      "sang"
+    ],
+    "69777718DOVE_NuTinhChatSangDaNIAVitCvaE_40ml_tuyp": [
+      "chat",
+      "da",
+      "nia",
+      "nu",
+      "sang",
+      "tinh",
+      "vitc"
+    ],
+    "69777719Dove_nganmui_TCSD_NIAcollagen40ml": [
+      "collagen"
+    ],
+    "69777720DOVE_Nu_KemNganMuiHHoaNiaOmega_40ml_tuyp": [
+      "hoa",
+      "kem",
+      "ngan",
+      "nia",
+      "nu"
+    ],
+    "69781324CLEAR_DauGoiMatLanhBacHa_630g_Tui": [
+      "bac",
+      "ha",
+      "lanh",
+      "mat"
+    ],
+    "69792049LIFEBUOY_SuatamBaovevuottroi10_1.4kg_chai": [
+      "suatam",
+      "1.4kg",
+      "chai"
+    ],
+    "69792051LIFEBUOY_SuatamSuaDuongAm_1.4kg_chai": [
+      "am",
+      "duong",
+      "suatam"
+    ],
+    "69968606KNORR_HatNemNamHuongOrganic_380g_goi": [
+      "nam",
+      "organic"
+    ],
+    "69968608KNORR_HatNemNamHuongOrganic_170g_goi": [
+      "nam",
+      "organic"
+    ],
+    "69968618KNORR_HatNemNamHuongOrganic_800g_goi": [
+      "nam",
+      "organic"
+    ],
+    "69981016PS_BanChaiDanhRang4DSachSauToanDien_cay": [
+      "ban",
+      "chai",
+      "danh",
+      "rang",
+      "sach",
+      "sau",
+      "toan"
+    ],
+    "69777694DOVE_NuLanKhuMuiTinhChatSangDa_NIACongVitCVaE_45ml_chai": [
+      "chat",
+      "cong",
+      "da",
+      "lan",
+      "nia",
+      "nu",
+      "sang",
+      "vitc"
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+# Install torch/torchvision CUDA wheels first using https://pytorch.org/get-started/locally/
+# Then install this file without --upgrade to preserve compatible installed wheels.
 torch>=2.4
 torchvision>=0.19
 Pillow>=10.0

@@ -285,8 +285,64 @@ validation, đồng thời loại ảnh train/gallery chung nguồn với phần
 
 Một model mới cho tập SKU khác dùng khởi tạo ImageNet mặc định. `--resume` và
 `--finetune` yêu cầu mapping SKU giống checkpoint; không dùng chúng để đổi số lớp.
-Các file lookalike, keyword, brand và lighting là dữ liệu riêng, không được tải
-xuống qua `git pull`. Trỏ `--config-dir` tới thư mục đang giữ chúng trên server.
+Hai file lookalike và keyword dùng chung được theo dõi trong repo (42 nhóm và
+221 keyword). `git pull` cập nhật chúng. Brand map, lighting, ảnh và checkpoint
+vẫn là dữ liệu riêng trên server. `--config-dir` khác repo sẽ ưu tiên cấu hình
+tại thư mục đó; không tự trộn hai bộ keyword.
+
+## Chạy recipe trên Linux server
+
+Cài cặp PyTorch/torchvision CUDA phù hợp với GPU trong venv theo
+[hướng dẫn PyTorch](https://pytorch.org/get-started/locally/), rồi chạy
+`python -m pip install -r requirements.txt` không kèm `--upgrade`. Không cài
+venv Windows vào WSL. Runtime chỉ cần torch, torchvision, Pillow và tqdm;
+không cần OpenCV hoặc pandas.
+
+```bash
+export PYTHON=python3
+export DATA_ROOT=/home/pot/sku_detection_project
+export OUT_DIR=/home/pot/train_embedding/runs
+export BATCH_SIZE=64 WORKERS=8
+bash scripts/run_server_train.sh preflight
+bash scripts/run_server_train.sh smoke
+bash scripts/run_server_train.sh train_full
+# Run đối chứng riêng, cùng seed/data/augmentation/schedule, tắt hai loss hỗ trợ:
+bash scripts/run_server_train.sh train_baseline
+# Chạy sau train, dùng đường dẫn checkpoint thực tế:
+bash scripts/run_server_train.sh eval_full "$OUT_DIR/<run>/best_model.pth"
+```
+
+`preflight` in JSON ra stdout, không train. `smoke` chạy một epoch trên server;
+metrics ghi `train_seconds` và `peak_cuda_allocated_bytes`, log có VRAM/ETA.
+`train_full` và `train_baseline` chạy 25 epoch, 3 epoch đầu warm-up, sau đó
+cosine decay từ LR backbone 1e-4 / head 1e-3 tới 5% LR ban đầu. Recipe dùng
+`shelf_led` và consistency 0,2; đây là cấu hình thử nghiệm, chưa có bằng chứng
+vượt baseline trên dữ liệu server. Single batch 64 tạo hai view (128 tensor);
+nếu OOM giảm `BATCH_SIZE=32`. Mặc định khởi tạo MobileNetV3-Large từ pretrained
+ImageNet trong một run mới; `FROM_SCRATCH=1` chọn random init khi thật sự cần.
+Không nạp checkpoint local khác mapping SKU trong recipe này.
+
+`RUN_NAME` tùy chọn để đặt tên run; mặc định tự tạo tên theo thời gian. `CONFIG_DIR`
+mặc định là repo. `DRY_RUN=1 bash scripts/run_server_train.sh train_full` chỉ in
+lệnh. `PYTHON` có thể là đường dẫn đầy đủ tới Python trong venv.
+
+`eval_full` bỏ giới hạn 3 nguồn/SKU, báo Overall và Lookalike Macro/Micro R@1/R@3/R@5.
+Gallery vẫn được lọc theo nguồn valid đang chấm. Vì một số valid ngoài view nhỏ có
+thể đã chung nguồn với train, báo cáo được đánh dấu **diagnostic**, không phải test
+độc lập. Muốn đo test độc lập cần nhóm chụp chưa dùng trong train từ đầu. SKU thiếu
+gallery được ghi rõ và bỏ khỏi phần chấm có tham chiếu. Không có brand map đầy đủ
+thì vẫn chấm Overall/Lookalike, không đoán brand hoặc xuất điểm same-brand giả.
+
+`source_families_shared_with_valid` đếm nguồn trùng **trước khi loại ảnh**;
+`source_families_retained_with_valid` và `validation_leakage_check` kiểm tra phần
+giao **sau lọc** với valid đang hoạt động, phải bằng 0. Ngoài metadata nguồn đã có,
+code không thể tự xác minh mọi lượt chụp chưa được ghi nhãn.
+
+Chạy unit tests (CPU, không GPU training):
+
+```bash
+python -B -m unittest discover -s tests -v
+```
 
 ## Kết quả
 

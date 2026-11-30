@@ -6,6 +6,7 @@ import argparse
 from collections import defaultdict
 import json
 import math
+import sys
 from pathlib import Path
 
 import torch
@@ -28,6 +29,8 @@ def main() -> None:
                         help="Directory with sku_brands.json and optional evaluation labels (default: project root).")
     parser.add_argument("--brand-map", type=Path, help="Override <config-dir>/sku_brands.json.")
     parser.add_argument("--lighting-manifest", type=Path)
+    parser.add_argument("--full-validation", action="store_true",
+                        help="Evaluate uncapped valid. Diagnostic only: images outside the training holdout may share training sources.")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--workers", type=int, default=0)
@@ -36,8 +39,6 @@ def main() -> None:
     if not args.config_dir.is_dir():
         parser.error(f"Configuration directory does not exist: {args.config_dir}")
     brand_path = sidecar_path(args.brand_map, args.config_dir, "sku_brands.json")
-    if brand_path is None:
-        parser.error("Brand map not found. Put sku_brands.json in --config-dir or pass --brand-map.")
     if args.batch_size < 1 or args.workers < 0:
         parser.error("Use a positive --batch-size and nonnegative --workers.")
     output = (args.output or args.checkpoint.with_name("brand_eval.json")).resolve()
@@ -54,6 +55,7 @@ def main() -> None:
     if config["model"]["name"] != "mobilenet_v3_large" or type(image_size) is not int or image_size < 1:
         parser.error("This evaluator expects the project's MobileNetV3 checkpoint with a valid image size.")
     policy = config["dataset"].get("validation_policy", {})
+    active_policy = {} if args.full_validation else policy
     paths = {
         "train": (args.data_root / "cropped_dataset").resolve(),
         "gallery": (args.gallery_dir or args.data_root / "gallery").resolve(),
@@ -61,14 +63,14 @@ def main() -> None:
     }
     print("Checking the dataset and reconstructing the validation selection from the checkpoint.", flush=True)
     try:
-        brand_map = json.loads(brand_path.read_text(encoding="utf-8-sig"))
+        brand_map = json.loads(brand_path.read_text(encoding="utf-8-sig")) if brand_path else {}
         if not isinstance(brand_map, dict) or any(not isinstance(value, str) or not value for value in brand_map.values()):
             raise ValueError("Brand map must contain item_code keys and nonempty brand names.")
         lighting_path = sidecar_path(args.lighting_manifest, args.config_dir, "lighting.csv")
         splits, data = load_splits(
             paths, load_lighting_labels(lighting_path),
-            max_valid_sources_per_sku=policy.get("max_sources_per_sku"),
-            selection_lighting=policy.get("selection_lighting", "all"),
+            max_valid_sources_per_sku=active_policy.get("max_sources_per_sku"),
+            selection_lighting=active_policy.get("selection_lighting", "all"),
         )
         lookalike_path = sidecar_path(None, args.config_dir, "lookalike_groups.json")
         supervision = load_supervision(lookalike_path, None)
@@ -80,8 +82,12 @@ def main() -> None:
     if not covered_valid:
         parser.error("No validation images have an eligible gallery reference.")
     missing_brands = sorted(set(gallery_skus) - brand_map.keys())
+    for warning in data.get("warnings", []):
+        print(f"Warning | {warning}", file=sys.stderr, flush=True)
     if missing_brands:
-        parser.error("Brand map is missing gallery SKUs: " + ", ".join(missing_brands))
+        print("Warning | Brand map absent/incomplete; reporting overall and lookalike retrieval only, without same-brand scores.", file=sys.stderr)
+    if args.full_validation:
+        print("Warning | Full validation is diagnostic, not an independent test: queries outside the original holdout may share training sources.", file=sys.stderr)
 
     model = MobileNetV3EmbeddingClassifier(
         len(checkpoint["class_to_idx"]), config["model"]["embedding_dim"],
@@ -98,14 +104,16 @@ def main() -> None:
     valid_loader = make_loader(
         covered_valid, gallery_to_idx, args, device, return_lighting=True, image_size=image_size,
     )
-    eval_brands = {sku: brand_map[sku] for sku in gallery_skus}
+    eval_brands = {sku: brand_map[sku] for sku in gallery_skus} if not missing_brands else None
     print(f"Device: {device} | Gallery: {len(splits['gallery'])} images | Covered valid: {len(covered_valid)}", flush=True)
     full = evaluate(model, gallery_loader, valid_loader, gallery_skus, device, sku_brands=eval_brands, progress_every=20)
-    same_brand = full.pop("same_brand")
+    same_brand = full.pop("same_brand", None)
     lookalike_skus = {
         sku for group in supervision.groups if len(gallery_to_idx.keys() & set(group)) >= 2 for sku in group
     }
     for scores in (full, same_brand):
+        if scores is None:
+            continue
         rows = [row for sku, row in scores["per_sku"].items() if sku in lookalike_skus]
         scores["lookalike_skus_evaluated"] = len(rows)
         scores["lookalike_queries_evaluated"] = sum(row["queries"] for row in rows)
@@ -115,8 +123,16 @@ def main() -> None:
         scores["lookalike_macro_recall_at_3"] = (
             sum(row["recall_at_3"] for row in rows) / len(rows) if rows else None
         )
+        support = scores["lookalike_queries_evaluated"]
+        for k in (1, 3, 5):
+            scores[f"lookalike_macro_recall_at_{k}"] = (
+                sum(row[f"recall_at_{k}"] for row in rows) / len(rows) if rows else None
+            )
+            scores[f"lookalike_micro_recall_at_{k}"] = (
+                sum(row["queries"] * row[f"recall_at_{k}"] for row in rows) / support if support else None
+            )
     by_brand: dict[str, list[str]] = defaultdict(list)
-    for sku in same_brand["per_sku"]:
+    for sku in (same_brand or {}).get("per_sku", {}):
         by_brand[eval_brands[sku]].append(sku)
     brand_summary = {
         brand: {
@@ -151,6 +167,11 @@ def main() -> None:
         "gallery_dir": str(paths["gallery"]),
         "gallery_images": len(splits["gallery"]),
         "validation_policy": data["validation_policy"],
+        "checkpoint_validation_policy": policy,
+        "full_validation_diagnostic": args.full_validation,
+        "independent_test": False,
+        "warnings": data.get("warnings", []) + (["Uncapped validation may overlap sources used during training."] if args.full_validation else []),
+        "data_checks": data,
         "validation_coverage": data["validation_coverage"],
         "replay_check": replay,
         "full_gallery": full,
@@ -161,10 +182,18 @@ def main() -> None:
     write_json(output, result)
     print(
         f"Full-gallery R@1: {full['macro_recall_at_1']:.2%} | R@3: {full['macro_recall_at_3']:.2%} | "
-        f"Same-brand R@1: {same_brand['macro_recall_at_1']:.2%} | R@3: {same_brand['macro_recall_at_3']:.2%}",
+        + (f"Same-brand R@1: {same_brand['macro_recall_at_1']:.2%} | R@3: {same_brand['macro_recall_at_3']:.2%}" if same_brand else "Same-brand unavailable"),
         flush=True,
     )
-    if same_brand["lookalike_macro_recall_at_1"] is not None:
+    for label, scores in (("Overall", full), ("Same-brand", same_brand)):
+        if scores is None:
+            continue
+        for group, prefix in (("all", ""), ("lookalike", "lookalike_")):
+            for avg in ("macro", "micro"):
+                values = [scores.get(f"{prefix}{avg}_recall_at_{k}") for k in (1, 3, 5)]
+                text = " / ".join(f"{v:.2%}" if v is not None else "n/a" for v in values)
+                print(f"{label} | {group} {avg} R@1/R@3/R@5: {text}", flush=True)
+    if same_brand is not None and same_brand["lookalike_macro_recall_at_1"] is not None:
         print(
             f"Lookalike ({same_brand['lookalike_skus_evaluated']} SKUs) "
             f"Full-gallery R@1/R@3: {full['lookalike_macro_recall_at_1']:.2%} / {full['lookalike_macro_recall_at_3']:.2%} | "

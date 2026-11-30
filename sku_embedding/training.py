@@ -15,12 +15,28 @@ from torch.utils.data import BatchSampler, DataLoader, RandomSampler
 from torchvision import transforms
 from torchvision.transforms import functional as TF
 
-from .checkpoints import legacy_history, load_for_finetune, load_for_resume, restore_keyword_head, save_checkpoint
+from .checkpoints import (
+    extract_scheduler_state,
+    legacy_history,
+    load_for_finetune,
+    load_for_resume,
+    restore_keyword_head,
+    restore_optimizer_state,
+    restore_scheduler_state,
+    save_checkpoint,
+)
 from .console import terminal_bar
 from .dataset import Sample
 from .evaluation import evaluate
 from .files import write_json
 from .lighting import LED_AUG_PROFILES, LIGHTING_TO_INDEX, resolve_led_aug_profile
+from .lr_schedule import (
+    DEFAULT_BACKBONE_LR,
+    DEFAULT_HEAD_LR,
+    DEFAULT_MIN_LR_RATIO,
+    LR_SCHEDULERS,
+    cosine_lr_multiplier,
+)
 from .mobilenetv3_embedding import AvgGeMPool, MobileNetV3EmbeddingClassifier
 from .objectives import LightingPairBatchSampler, LookalikeBatchSampler, TrainingLoss
 from .supervision import TrainingSupervision
@@ -393,6 +409,46 @@ def print_validation_summary(metrics: dict, best_epoch: int, best_score: float, 
     )
 
 
+def build_lr_scheduler(
+    optimizer: torch.optim.Optimizer,
+    *,
+    lr_scheduler: str,
+    epochs: int,
+    head_epochs: int,
+    min_lr_ratio: float,
+) -> torch.optim.lr_scheduler.LRScheduler | None:
+    """Build per-epoch multiplicative scheduler for unfrozen fine-tuning/training."""
+    if lr_scheduler == "none":
+        return None
+    if lr_scheduler != "cosine":
+        raise ValueError(f"Unsupported lr_scheduler: {lr_scheduler}")
+    return torch.optim.lr_scheduler.LambdaLR(
+        optimizer,
+        lr_lambda=lambda step_idx: cosine_lr_multiplier(
+            step_idx, epochs=epochs, head_epochs=head_epochs, min_lr_ratio=min_lr_ratio,
+        ),
+    )
+
+
+def _sync_scheduler_lr(
+    scheduler: torch.optim.lr_scheduler.LRScheduler,
+    optimizer: torch.optim.Optimizer,
+    *,
+    step_idx: int,
+    epochs: int,
+    head_epochs: int,
+    min_lr_ratio: float,
+) -> None:
+    factor = cosine_lr_multiplier(
+        step_idx, epochs=epochs, head_epochs=head_epochs, min_lr_ratio=min_lr_ratio,
+    )
+    target_lrs = [float(base_lr) * factor for base_lr in scheduler.base_lrs]
+    scheduler.last_epoch = int(step_idx)
+    scheduler._last_lr = target_lrs
+    for group, lr in zip(optimizer.param_groups, target_lrs):
+        group["lr"] = lr
+
+
 def train(
     args, run_dir: Path, splits: dict[str, list[Sample]], report: dict, supervision: TrainingSupervision,
 ) -> None:
@@ -427,13 +483,29 @@ def train(
     completed_epochs = resume["epoch"] if resume is not None and not is_finetune else 0
     saved_state = resume.get("training_state") if resume is not None and not is_finetune else None
     saved_model_config = resume["config"]["model"] if resume is not None else {}
+    saved_training_config = resume["config"].get("training", {}) if resume is not None else {}
     saved_mid_features = saved_model_config.get("mid_features", False)
     mid_features = getattr(args, "mid_features", False) or saved_mid_features
     adding_mid_features = resume is not None and mid_features and not saved_mid_features
     saved_gem_pooling = saved_model_config.get("gem_pooling", False)
     gem_pooling = getattr(args, "gem_pooling", False) or saved_gem_pooling
     adding_gem_pooling = resume is not None and gem_pooling and not saved_gem_pooling
-    restore_optimizer = saved_state is not None and not (adding_mid_features or adding_gem_pooling)
+    provided_cli_options = getattr(args, "_provided_cli_options", None)
+    backbone_lr = float(getattr(args, "backbone_lr", DEFAULT_BACKBONE_LR))
+    head_lr = float(getattr(args, "head_lr", DEFAULT_HEAD_LR))
+    lr_scheduler_name = str(getattr(args, "lr_scheduler", "none") or "none")
+    min_lr_ratio = float(getattr(args, "min_lr_ratio", DEFAULT_MIN_LR_RATIO))
+    if resume is not None and not is_finetune and isinstance(provided_cli_options, (set, frozenset)):
+        if "--backbone-lr" not in provided_cli_options:
+            backbone_lr = float(saved_training_config.get("backbone_lr", backbone_lr))
+        if "--head-lr" not in provided_cli_options:
+            head_lr = float(saved_training_config.get("head_lr", head_lr))
+        if "--lr-scheduler" not in provided_cli_options:
+            lr_scheduler_name = str(saved_training_config.get("lr_scheduler", lr_scheduler_name) or "none")
+        if "--min-lr-ratio" not in provided_cli_options:
+            min_lr_ratio = float(saved_training_config.get("min_lr_ratio", min_lr_ratio))
+    if lr_scheduler_name not in LR_SCHEDULERS:
+        raise ValueError(f"Unsupported lr_scheduler: {lr_scheduler_name}")
     cosine_scale = getattr(args, "cosine_scale", None)
     if cosine_scale is None:
         cosine_scale = resume["config"]["training"].get("cosine_scale", 0.0) if resume is not None else 0.0
@@ -467,16 +539,10 @@ def train(
                     "pretrained": pretrained, "mid_features": mid_features, "gem_pooling": gem_pooling}
     if resume is not None:
         model_config = {**saved_model_config, "mid_features": mid_features, "gem_pooling": gem_pooling}
-        if not is_finetune:
-            head_epochs = resume["config"]["training"].get("head_epochs", 0)
-        optimizer_status = "restored" if restore_optimizer else "initialized from scratch"
-        label = "Fine-tune" if is_finetune else "Resume"
-        print(
-            f"{label} | {initialization_path.name} | Checkpoint epoch {resume['epoch']}"
-            f" | Continue at {completed_epochs + 1}/{args.epochs}"
-            f" | Optimizer {optimizer_status}",
-            flush=True,
-        )
+        if not is_finetune and (
+            not isinstance(provided_cli_options, (set, frozenset)) or "--head-epochs" not in provided_cli_options
+        ):
+            head_epochs = min(int(saved_training_config.get("head_epochs", 0) or 0), args.epochs)
     print(f"Device: {device} | Image size: {args.image_size} | Train SKUs: {len(class_to_idx)} | Gallery SKUs: {len(gallery_skus)} | "
           f"Covered validation queries: {len(covered_valid)}/{len(splits['valid'])}", flush=True)
     print(f"LED | Profile {led_aug_profile} | Dual-view {use_dual_led_views} | "
@@ -518,27 +584,81 @@ def train(
             f"Keywords | {keyword_transfer['mode']} | {keyword_transfer['old_size']} -> {keyword_transfer['new_size']}"
             f" | Copied rows {keyword_transfer['copied_rows']}", flush=True,
         )
-    if head_epochs:
+    if head_epochs and completed_epochs < head_epochs:
         model.freeze_backbone()
-        if completed_epochs > head_epochs:
-            model.unfreeze_last_blocks()
+    elif head_epochs:
+        model.unfreeze_last_blocks()
 
     parameters = [
-        {"params": model.backbone.parameters(), "lr": 0.0001},
-        {"params": chain(model.embedding_head.parameters(), model.avgpool.parameters()), "lr": 0.001},
-        {"params": model.classifier.parameters(), "lr": 0.001},
+        {"params": model.backbone.parameters(), "lr": backbone_lr, "initial_lr": backbone_lr},
+        {"params": chain(model.embedding_head.parameters(), model.avgpool.parameters()), "lr": head_lr, "initial_lr": head_lr},
+        {"params": model.classifier.parameters(), "lr": head_lr, "initial_lr": head_lr},
     ]
     if objective.keyword_head is not None:
-        parameters.append({"params": objective.keyword_head.parameters(), "lr": 0.001})
+        parameters.append({"params": objective.keyword_head.parameters(), "lr": head_lr, "initial_lr": head_lr})
     optimizer = torch.optim.AdamW(parameters, weight_decay=0.0001)
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
-    if restore_optimizer:
-        optimizer.load_state_dict(saved_state["optimizer"])
-        if scaler.is_enabled() and saved_state["scaler"]:
-            scaler.load_state_dict(saved_state["scaler"])
-        torch.set_rng_state(saved_state["cpu_rng"])
-        if device.type == "cuda" and saved_state["cuda_rng"] is not None:
-            torch.cuda.set_rng_state(saved_state["cuda_rng"], device)
+    restore_optimizer = False
+    optimizer_status = "initialized from scratch"
+    scheduler_status = "disabled"
+    if resume is not None and not is_finetune:
+        restore_optimizer, optimizer_status = restore_optimizer_state(
+            optimizer,
+            resume,
+            completed_epochs=completed_epochs,
+            saved_head_epochs=int(saved_training_config.get("head_epochs", 0) or 0),
+            target_head_epochs=head_epochs,
+            architecture_expanded=adding_mid_features or adding_gem_pooling,
+        )
+        if restore_optimizer:
+            saved_sched = extract_scheduler_state(resume)
+            saved_base_lrs = saved_sched.get("base_lrs") if isinstance(saved_sched, dict) else None
+            for idx, group in enumerate(optimizer.param_groups):
+                if isinstance(saved_base_lrs, list) and len(saved_base_lrs) == len(optimizer.param_groups):
+                    group["initial_lr"] = float(saved_base_lrs[idx])
+                else:
+                    group["initial_lr"] = float(group["lr"])
+        if restore_optimizer and saved_state is not None:
+            if scaler.is_enabled() and saved_state.get("scaler"):
+                scaler.load_state_dict(saved_state["scaler"])
+            torch.set_rng_state(saved_state["cpu_rng"])
+            if device.type == "cuda" and saved_state.get("cuda_rng") is not None:
+                torch.cuda.set_rng_state(saved_state["cuda_rng"], device)
+
+    scheduler = build_lr_scheduler(
+        optimizer,
+        lr_scheduler=lr_scheduler_name,
+        epochs=args.epochs,
+        head_epochs=head_epochs,
+        min_lr_ratio=min_lr_ratio,
+    )
+    if scheduler is not None:
+        scheduler_status = "initialized"
+        if resume is not None and not is_finetune:
+            if restore_optimizer:
+                sched_restored, scheduler_status = restore_scheduler_state(scheduler, resume, optimizer)
+                step_target = scheduler.last_epoch if sched_restored else completed_epochs
+            else:
+                scheduler_status = f"fast-forwarded to epoch {completed_epochs + 1} ({optimizer_status})"
+                step_target = completed_epochs
+            _sync_scheduler_lr(
+                scheduler, optimizer,
+                step_idx=step_target,
+                epochs=args.epochs, head_epochs=head_epochs, min_lr_ratio=min_lr_ratio,
+            )
+
+    if resume is not None:
+        label = "Fine-tune" if is_finetune else "Resume"
+        sched_summary = f" | Scheduler {lr_scheduler_name} ({scheduler_status})" if scheduler is not None or lr_scheduler_name != "none" else ""
+        print(
+            f"{label} | {initialization_path.name} | Checkpoint epoch {resume['epoch']}"
+            f" | Continue at {completed_epochs + 1}/{args.epochs}"
+            f" | Optimizer {optimizer_status}{sched_summary}",
+            flush=True,
+        )
+    print(f"LR | backbone {optimizer.param_groups[0]['lr']:.2e} | head {optimizer.param_groups[1]['lr']:.2e}"
+          f" | scheduler {lr_scheduler_name} | min_lr_ratio {min_lr_ratio:g}", flush=True)
+
     config = {
         "model": model_config,
         "initialization": {
@@ -556,6 +676,8 @@ def train(
                      "led_aug_profile": led_aug_profile, "synthetic_led_dual_view": use_dual_led_views,
                      "synthetic_led_consistency_weight": consistency_weight,
                      "cross_light_weight": args.cross_light_weight,
+                     "backbone_lr": backbone_lr, "head_lr": head_lr,
+                     "lr_scheduler": lr_scheduler_name, "min_lr_ratio": min_lr_ratio,
                      "validate_every": args.validate_every, "selection_lighting": args.select_on},
     }
 
@@ -584,13 +706,24 @@ def train(
             save_checkpoint(best_path, best_checkpoint)
 
     for epoch in range(completed_epochs + 1, args.epochs + 1):
+        epoch_started = monotonic()
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(device)
         epoch_number = f"{epoch}/{args.epochs}"
         if head_epochs and epoch == head_epochs + 1:
             model.unfreeze_last_blocks()
+        epoch_backbone_lr = float(optimizer.param_groups[0]["lr"])
+        epoch_head_lr = float(optimizer.param_groups[1]["lr"])
         losses = train_epoch(
             model, objective, train_loader, optimizer, scaler, device,
             progress_every=args.log_every, epoch_number=epoch_number, image_size=args.image_size,
         )
+        losses["backbone_lr"] = epoch_backbone_lr
+        losses["head_lr"] = epoch_head_lr
+        losses["train_seconds"] = monotonic() - epoch_started
+        losses["peak_cuda_allocated_bytes"] = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else 0
+        if scheduler is not None:
+            scheduler.step()
         metrics = None
         if should_validate(epoch, args.epochs, args.validate_every):
             if args.log_every:
@@ -618,7 +751,10 @@ def train(
             "config": config,
             "epoch": epoch,
             "validation": metrics if metrics is not None else {},
+            "optimizer_state_dict": optimizer.state_dict(),
         }
+        if scheduler is not None:
+            checkpoint["scheduler_state_dict"] = scheduler.state_dict()
         if objective.keyword_head is not None:
             checkpoint["keyword_head_state_dict"] = objective.keyword_head.state_dict()
             checkpoint["keyword_vocabulary"] = supervision.vocabulary
@@ -633,7 +769,8 @@ def train(
         save_checkpoint(last_path, {
             **checkpoint,
             "training_state": {
-                "optimizer": optimizer.state_dict(),
+                "optimizer": checkpoint["optimizer_state_dict"],
+                "scheduler": checkpoint.get("scheduler_state_dict"),
                 "scaler": scaler.state_dict(),
                 "cpu_rng": torch.get_rng_state(),
                 "cuda_rng": torch.cuda.get_rng_state(device) if device.type == "cuda" else None,
@@ -651,7 +788,8 @@ def train(
         gem_log = f" | GeM mix {losses['gem_mix']:.6f}" if gem_pooling else ""
         print(f"Epoch {epoch}/{args.epochs} | Loss {losses['loss']:.4f} | "
               f"SKU {losses['sku_loss']:.4f} | Keyword {losses['keyword_loss']:.4f} | "
-              f"Lookalike {losses['lookalike_loss']:.4f}{cross_light_log}{synth_led_log}{gem_log}", flush=True)
+              f"Lookalike {losses['lookalike_loss']:.4f}{cross_light_log}{synth_led_log}{gem_log} | "
+              f"backbone_lr {epoch_backbone_lr:.2e} | head_lr {epoch_head_lr:.2e}", flush=True)
         if metrics is not None:
             print_validation_summary(metrics, best_epoch, best_score, args.select_on)
 

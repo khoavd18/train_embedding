@@ -122,10 +122,12 @@ class SyntheticLedTest(unittest.TestCase):
         self.assertIsNotNone(raw.grad)
         self.assertTrue((raw.grad != 0).any().item())
 
-    def test_cuda_smoke_legacy_and_dual_view_train_epoch_and_resume_contract(self):
-        if not torch.cuda.is_available():
-            self.skipTest("CUDA unavailable")
-        device = torch.device("cuda")
+    def test_cpu_smoke_legacy_and_dual_view_train_epoch_and_resume_contract(self):
+        # Unit verification must never launch GPU training on the developer PC.
+        device = torch.device("cpu")
+        old_threads = torch.get_num_threads()
+        torch.set_num_threads(2)
+        self.addCleanup(torch.set_num_threads, old_threads)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             s1_a = root / "10000001_BRIGHT" / "a.png"
@@ -159,7 +161,7 @@ class SyntheticLedTest(unittest.TestCase):
                     synthetic_led_consistency_weight=weight,
                 ).to(device)
                 optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
-                scaler = torch.amp.GradScaler("cuda", enabled=True)
+                scaler = torch.amp.GradScaler("cuda", enabled=False)
                 metrics = train_epoch(model, objective, loader, optimizer, scaler, device, progress_every=0, image_size=128)
                 self.assertTrue(torch.isfinite(torch.tensor(metrics["loss"])).item())
                 if weight > 0:

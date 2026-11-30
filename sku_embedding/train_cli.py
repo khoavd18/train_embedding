@@ -6,12 +6,21 @@ import argparse
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 from .dataset import load_splits
 from .files import PROJECT_ROOT, sidecar_path
 from .lighting import LED_AUG_PROFILES, load_lighting_labels, resolve_led_aug_profile
+from .lr_schedule import DEFAULT_BACKBONE_LR, DEFAULT_HEAD_LR, DEFAULT_MIN_LR_RATIO, LR_SCHEDULERS
 from .supervision import load_supervision
+
+
+def _provided_cli_options(argv: list[str] | None = None) -> frozenset[str]:
+    tokens = sys.argv[1:] if argv is None else argv
+    return frozenset(
+        token.split("=", 1)[0] for token in tokens if token.startswith("--")
+    )
 
 
 def main() -> None:
@@ -58,6 +67,15 @@ def main() -> None:
     parser.add_argument("--log-every", type=int, default=50,
                         help="Refresh losses and plain logs every N batches (default: 50, 0 disables progress).")
     parser.add_argument("--head-epochs", type=int, default=3, help="Warm-up epochs for ImageNet weights.")
+    parser.add_argument("--backbone-lr", type=float, default=DEFAULT_BACKBONE_LR,
+                        help=f"AdamW learning rate for backbone parameters (default: {DEFAULT_BACKBONE_LR:g}).")
+    parser.add_argument("--head-lr", type=float, default=DEFAULT_HEAD_LR,
+                        help=f"AdamW learning rate for embedding, classifier, and keyword heads (default: {DEFAULT_HEAD_LR:g}).")
+    parser.add_argument("--lr-scheduler", choices=LR_SCHEDULERS, default="none",
+                        help="Learning-rate schedule after head warm-up / across unfrozen epochs (default: none).")
+    parser.add_argument("--min-lr-ratio", type=float, default=DEFAULT_MIN_LR_RATIO,
+                        help="Minimum LR fraction of initial LR reached at final epoch under --lr-scheduler cosine "
+                             f"(default: {DEFAULT_MIN_LR_RATIO:g}).")
     parser.add_argument("--image-size", type=int, default=320, help="Square embedding input size in pixels (default: 320).")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--workers", type=int, default=0)
@@ -65,6 +83,7 @@ def main() -> None:
     parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
     parser.add_argument("--from-scratch", action="store_true", help="Initialize without ImageNet weights.")
     args = parser.parse_args()
+    args._provided_cli_options = _provided_cli_options()
 
     initialization_path = args.resume or args.finetune
     if initialization_path is not None:
@@ -87,6 +106,10 @@ def main() -> None:
     weights = (args.lookalike_weight, args.keyword_weight, args.cross_light_weight, args.synthetic_led_consistency_weight)
     if any(not math.isfinite(weight) or weight < 0 for weight in weights):
         parser.error("Auxiliary loss weights must be finite and nonnegative.")
+    if not math.isfinite(args.backbone_lr) or args.backbone_lr <= 0 or not math.isfinite(args.head_lr) or args.head_lr <= 0:
+        parser.error("--backbone-lr and --head-lr must be finite and positive.")
+    if not math.isfinite(args.min_lr_ratio) or not 0.0 <= args.min_lr_ratio <= 1.0:
+        parser.error("--min-lr-ratio must be finite and in [0, 1].")
     if args.cosine_scale is not None and (not math.isfinite(args.cosine_scale) or args.cosine_scale < 0):
         parser.error("--cosine-scale must be finite and nonnegative.")
     if args.synthetic_led_consistency_weight and args.led_aug_profile == "none":
@@ -129,6 +152,9 @@ def main() -> None:
     except (OSError, ValueError) as error:
         parser.error(str(error))
     report["lighting_manifest"]["path"] = str(lighting_path) if lighting_path else None
+    if not args.preflight:
+        for warning in report.get("warnings", []):
+            print(f"Warning | {warning}", flush=True)
     report["image_size"] = args.image_size
     report["selection_scope"] = args.select_on
     if args.select_on == "store_led" and not report["validation_coverage"]["covered_queries_by_lighting"]["store_led"]:
@@ -151,6 +177,10 @@ def main() -> None:
         "cross_light_weight": args.cross_light_weight,
         "led_aug_profile": args.led_aug_profile,
         "synthetic_led_consistency_weight": args.synthetic_led_consistency_weight,
+        "backbone_lr": args.backbone_lr,
+        "head_lr": args.head_lr,
+        "lr_scheduler": args.lr_scheduler,
+        "min_lr_ratio": args.min_lr_ratio,
     }
     if args.preflight:
         if initialization_path is not None:

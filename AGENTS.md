@@ -23,6 +23,6 @@ Core rules for every skill: label claims VERIFIED, INFERRED, ASSUMED, UNKNOWN or
 
 - Use `train.py` and `evaluate_checkpoint.py` as the server entry points. Implementation modules live in `sku_embedding/`.
 - Keep `cropped_dataset`, `gallery` and `valid` read-only. Pass their parent via `--data-root` or use the individual split options.
-- Keep local SKU and lighting labels, images, checkpoints and runs outside the public Git repository. Resolve labels with `--config-dir` and the existing per-file overrides.
+- Shared root `lookalike_groups.json` and `keyword_labels.json` are intentionally tracked. Keep private brand/lighting labels, images, checkpoints and runs outside the public Git repository. Resolve overrides with `--config-dir` and existing per-file options.
 - New training runs default to 320 pixels. Evaluate each checkpoint at the image size stored with it. Rebuild gallery embeddings and their brand index for a new deployed checkpoint.
 - Check preflight on a small labeled sample before a training change. When testing the evaluator, report the gallery and query coverage, checkpoint size, and lighting or brand scope used.

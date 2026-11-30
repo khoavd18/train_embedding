@@ -237,6 +237,10 @@ def load_splits(
             "excluded_valid_source_copies": source_copies,
             "outside_selected_validation_view": outside_valid_view,
             "source_families_shared_with_valid": len(shared_families),
+            "source_families_shared_with_valid_definition": "Encountered input source keys matching active valid; matching images were excluded above.",
+            "source_families_retained_with_valid": len(
+                {key for row in selected for key in source_keys(row, None)} & valid_families
+            ) if split != "valid" and selected else 0,
             "images_by_lighting": {condition: light_counts[condition] for condition in LIGHTING_CONDITIONS},
             "skus_with_neutral_and_store_led": sum(count > 0 for count in pair_counts),
             "cross_light_pair_capacity": sum(pair_counts),
@@ -263,6 +267,18 @@ def load_splits(
         "max_sources_per_sku": max_valid_sources_per_sku,
         "selection_lighting": selection_lighting,
     }
+    report["validation_leakage_check"] = {
+        "scope": "Active selected validation sources only, not outside_selected_validation_view.",
+        "train_active_source_overlap": report["train"]["source_families_retained_with_valid"],
+        "gallery_active_source_overlap": report["gallery"]["source_families_retained_with_valid"],
+        "metadata_limit": "Only filename source families and supplied capture IDs; unrecorded capture/session overlap is unknown.",
+    }
+    report["warnings"] = []
+    if missing_gallery:
+        report["warnings"].append(
+            f"Skipping {len(splits['valid']) - eligible_queries} validation images without eligible gallery references: "
+            + ", ".join(missing_gallery)
+        )
     report["duplicate_check"] = {
         "files_scanned": len(sizes),
         "files_hashed": len(hashes),

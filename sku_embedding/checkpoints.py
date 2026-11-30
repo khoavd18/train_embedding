@@ -139,3 +139,96 @@ def legacy_history(path: Path, checkpoint: dict) -> list[dict]:
         if row.get("epoch") == epoch and row.get("validation") == validation:
             return rows[:index + 1]
     return [{"epoch": epoch, "train_loss": None, "training": None, "validation": validation}]
+
+
+def extract_optimizer_state(checkpoint: dict) -> dict | None:
+    """Return saved AdamW state_dict from top-level checkpoint or nested training_state."""
+    state = checkpoint.get("optimizer_state_dict")
+    if isinstance(state, dict):
+        return state
+    training_state = checkpoint.get("training_state")
+    if isinstance(training_state, dict) and isinstance(training_state.get("optimizer"), dict):
+        return training_state["optimizer"]
+    return None
+
+
+def extract_scheduler_state(checkpoint: dict) -> dict | None:
+    """Return saved scheduler state_dict from top-level checkpoint or nested training_state."""
+    state = checkpoint.get("scheduler_state_dict")
+    if isinstance(state, dict):
+        return state
+    training_state = checkpoint.get("training_state")
+    if isinstance(training_state, dict) and isinstance(training_state.get("scheduler"), dict):
+        return training_state["scheduler"]
+    return None
+
+
+def optimizer_state_compatible(saved_state: dict, optimizer: torch.optim.Optimizer) -> tuple[bool, str]:
+    """Verify param-group counts, group lengths, and tensor shapes match before restoring optimizer."""
+    saved_groups = saved_state.get("param_groups")
+    saved_params = saved_state.get("state")
+    if not isinstance(saved_groups, list) or not isinstance(saved_params, dict):
+        return False, "checkpoint optimizer state is malformed"
+    saved_lens = [len(group.get("params", ())) if isinstance(group, dict) else -1 for group in saved_groups]
+    current_lens = [len(group["params"]) for group in optimizer.param_groups]
+    if saved_lens != current_lens:
+        return False, f"param-group shape mismatch (saved={saved_lens}, expected={current_lens})"
+    for saved_group, current_group in zip(saved_groups, optimizer.param_groups):
+        for saved_id, param in zip(saved_group.get("params", ()), current_group["params"]):
+            entry = saved_params.get(saved_id)
+            if not isinstance(entry, dict):
+                continue
+            for value in entry.values():
+                if isinstance(value, torch.Tensor) and value.ndim > 0 and tuple(value.shape) != tuple(param.shape):
+                    return False, f"parameter state shape mismatch (saved={tuple(value.shape)}, expected={tuple(param.shape)})"
+    return True, "compatible"
+
+
+def restore_optimizer_state(
+    optimizer: torch.optim.Optimizer,
+    checkpoint: dict,
+    *,
+    completed_epochs: int,
+    saved_head_epochs: int,
+    target_head_epochs: int,
+    architecture_expanded: bool = False,
+) -> tuple[bool, str]:
+    """Restore optimizer state on resume when compatible, otherwise explain fallback reason."""
+    if architecture_expanded:
+        return False, "initialized from scratch (architecture expanded)"
+    saved_opt = extract_optimizer_state(checkpoint)
+    if saved_opt is None:
+        return False, "initialized from scratch (checkpoint missing optimizer state)"
+    was_frozen = bool(saved_head_epochs and completed_epochs <= saved_head_epochs)
+    next_is_unfrozen = not (target_head_epochs and completed_epochs + 1 <= target_head_epochs)
+    if was_frozen and next_is_unfrozen:
+        return False, f"initialized from scratch (phase change frozen -> unfrozen at epoch {completed_epochs + 1})"
+    compatible, reason = optimizer_state_compatible(saved_opt, optimizer)
+    if not compatible:
+        return False, f"initialized from scratch ({reason})"
+    try:
+        optimizer.load_state_dict(saved_opt)
+    except (ValueError, RuntimeError) as error:
+        return False, f"initialized from scratch ({error})"
+    return True, "restored"
+
+
+def restore_scheduler_state(
+    scheduler: torch.optim.lr_scheduler.LRScheduler,
+    checkpoint: dict,
+    optimizer: torch.optim.Optimizer,
+) -> tuple[bool, str]:
+    """Restore scheduler state if saved state matches param groups."""
+    saved_sched = extract_scheduler_state(checkpoint)
+    if saved_sched is None:
+        return False, "fast-forwarded (checkpoint missing scheduler state)"
+    base_lrs = saved_sched.get("base_lrs")
+    last_epoch = saved_sched.get("last_epoch")
+    if (not isinstance(base_lrs, list) or len(base_lrs) != len(optimizer.param_groups)
+            or isinstance(last_epoch, bool) or not isinstance(last_epoch, int) or last_epoch < 0):
+        return False, "fast-forwarded (incompatible scheduler state)"
+    try:
+        scheduler.load_state_dict(saved_sched)
+    except (ValueError, RuntimeError, TypeError) as error:
+        return False, f"fast-forwarded ({error})"
+    return True, "restored"
