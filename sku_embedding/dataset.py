@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from .file_io import cache_advice_available, read_binary
 from .lighting import LIGHTING_CONDITIONS, LightingLabel
 
 
@@ -66,9 +67,9 @@ def scan_folder(root: Path) -> list[Sample]:
     return samples
 
 
-def file_digest(path: Path) -> bytes:
+def file_digest(path: Path, *, file_cache_policy: str = "normal") -> bytes:
     digest = hashlib.sha256()
-    with path.open("rb") as handle:
+    with read_binary(path, cache_policy=file_cache_policy) as handle:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(block)
     return digest.digest()
@@ -127,7 +128,7 @@ def select_valid_sources(
 def load_splits(
     paths: dict[str, Path], lighting_labels: dict[tuple[str, str], LightingLabel] | None = None,
     *, max_valid_sources_per_sku: int | None = None, selection_lighting: str = "all",
-    file_progress_every: int = 0,
+    file_progress_every: int = 0, file_cache_policy: str = "normal",
 ) -> tuple[dict[str, list[Sample]], dict]:
     missing = [str(path) for path in paths.values() if not path.is_dir()]
     if missing:
@@ -152,7 +153,7 @@ def load_splits(
         # Files of different sizes cannot be exact duplicates.
         if size_counts[sizes[sample.path]] > 1:
             if sample.path not in hashes:
-                hashes[sample.path] = file_digest(sample.path)
+                hashes[sample.path] = file_digest(sample.path, file_cache_policy=file_cache_policy)
             by_digest[hashes[sample.path]].append((split, sample))
         if file_progress_every and (checked % file_progress_every == 0 or checked == total_files):
             print(
@@ -284,6 +285,11 @@ def load_splits(
         "files_hashed": len(hashes),
         "input_bytes": sum(sizes.values()),
         "hashed_bytes": sum(sizes[path] for path in hashes),
+    }
+    report["file_io"] = {
+        "file_cache_policy": file_cache_policy,
+        "cache_advice_available": cache_advice_available(),
+        "cache_advice_is_best_effort": True,
     }
     report["label_conflicts"] = {
         "group_count": len(label_conflicts),

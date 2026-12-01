@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from copy import copy
 from datetime import timedelta
-from itertools import chain
+from itertools import chain, islice
 import math
 from pathlib import Path
 from time import monotonic
@@ -29,6 +29,8 @@ from .console import terminal_bar
 from .dataset import Sample
 from .evaluation import evaluate
 from .files import write_json
+from .file_io import read_binary
+from .host_memory import format_gib, host_memory_snapshot
 from .lighting import LED_AUG_PROFILES, LIGHTING_TO_INDEX, resolve_led_aug_profile
 from .loader_options import loader_worker_options
 from .lr_schedule import (
@@ -48,7 +50,7 @@ EMBEDDING_DIM = 256
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 PROGRESS_LOSSES = ("loss", "sku_loss", "keyword_loss", "lookalike_loss")
-PROGRESS_COLUMNS = "{:>8} {:>8} {:>8} {:>8} {:>8} {:>9} {:>5}"
+PROGRESS_COLUMNS = "{:>8} {:>8} {:>8} {:>8} {:>8} {:>8} {:>8} {:>9} {:>5}"
 
 
 def _sample_uniform(low: float, high: float, generator: torch.Generator | None = None) -> float:
@@ -184,6 +186,7 @@ class ImageDataset:
         self, samples: list[Sample], class_to_idx: dict[str, int], training: bool,
         *, image_size: int = IMAGE_SIZE, led_augmentation: bool = False, led_aug_profile: str | None = None,
         dual_view: bool = False, return_lighting: bool = False,
+        file_cache_policy: str = "normal",
     ) -> None:
         self.samples = samples
         self.class_to_idx = class_to_idx
@@ -191,6 +194,7 @@ class ImageDataset:
         self.led_aug_profile = resolve_led_aug_profile(led_augmentation, led_aug_profile)
         self.dual_view = training and dual_view
         self.return_lighting = return_lighting
+        self.file_cache_policy = file_cache_policy
         self.resize_with_pad = ResizeWithPad(image_size)
         self.normalize = transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)
         self.mild_cast = MildColorCast()
@@ -234,8 +238,7 @@ class ImageDataset:
 
     def __getitem__(self, index: int):
         sample = self.samples[index]
-        with Image.open(sample.path) as image:
-            rgb = image.convert("RGB")
+        with read_binary(sample.path, cache_policy=self.file_cache_policy) as handle, Image.open(handle) as image, image.convert("RGB") as rgb:
             if self.dual_view:
                 data: object = self._dual_tensors(rgb)
             elif self.training and self.led_aug_profile == "shelf_led":
@@ -267,6 +270,7 @@ def make_loader(
         samples, class_to_idx, training, image_size=image_size,
         led_augmentation=profile != "none", led_aug_profile=profile, dual_view=use_dual_view,
         return_lighting=return_lighting or use_cross_light_batches,
+        file_cache_policy=getattr(args, "file_cache_policy", "normal"),
     )
     batch_size = min(args.batch_size, len(dataset))
     worker_options = loader_worker_options(args, device, training=training)
@@ -294,6 +298,7 @@ def make_loader(
 def train_epoch(
     model, objective, loader, optimizer, scaler, device,
     *, progress_every: int = 0, epoch_number: str = "", image_size: int = IMAGE_SIZE,
+    max_batches: int | None = None,
 ) -> dict[str, float]:
     model.train()
     objective.train()
@@ -304,15 +309,18 @@ def train_epoch(
         for name in (*PROGRESS_LOSSES, "cross_light_loss", "synthetic_led_loss")
     }
     samples = 0
-    batches = len(loader) if progress_every else 0
+    if max_batches is not None and max_batches < 1:
+        raise ValueError("max_batches must be positive.")
+    batches = min(len(loader), max_batches) if max_batches is not None else len(loader)
+    batch_iterator = islice(loader, max_batches) if max_batches is not None else loader
     progress_label = f"Epoch {epoch_number} | Train" if epoch_number else "Train"
-    header = PROGRESS_COLUMNS.format("Epoch", "GPU_mem", "Loss", "SKU_loss", "Keyword", "Lookalike", "Size")
-    initial_row = PROGRESS_COLUMNS.format(epoch_number or "-", "-", "-", "-", "-", "-", image_size)
+    header = PROGRESS_COLUMNS.format("Epoch", "GPU_mem", "RAM_proc", "RAM_avl", "Loss", "SKU_loss", "Keyword", "Lookalike", "Size")
+    initial_row = PROGRESS_COLUMNS.format(epoch_number or "-", "-", "-", "-", "-", "-", "-", "-", image_size)
     with terminal_bar(batches, initial_row, enabled=bool(progress_every), header=header) as bar:
         if progress_every and bar is None:
             print(f"{progress_label} | 0/{batches:,} batches", flush=True)
         started = monotonic()
-        for step, (batch_images, targets, *lighting) in enumerate(loader, 1):
+        for step, (batch_images, targets, *lighting) in enumerate(batch_iterator, 1):
             dual_view = isinstance(batch_images, (tuple, list))
             if dual_view:
                 clean_images, led_images = batch_images
@@ -350,10 +358,14 @@ def train_epoch(
             if progress_every and (step % progress_every == 0 or step == batches or (bar is not None and step == 1)):
                 if bar is not None:
                     memory = f"{torch.cuda.memory_reserved(device) / 2**30:.2f}G" if device.type == "cuda" else "-"
+                    host_memory = host_memory_snapshot()
                     averages = torch.stack([totals[name] for name in PROGRESS_LOSSES]).div(samples).tolist()
                     columns = [f"{value:.4f}" for value in averages]
                     bar.set_description_str(
-                        PROGRESS_COLUMNS.format(epoch_number or "-", memory, *columns, image_size),
+                        PROGRESS_COLUMNS.format(epoch_number or "-", memory,
+                                                format_gib(host_memory["process_rss_bytes"]),
+                                                format_gib(host_memory["system_available_bytes"]),
+                                                *columns, image_size),
                         refresh=False,
                     )
                 else:
@@ -551,6 +563,10 @@ def train(
           f" | Pin memory {loader_config['train']['pin_memory']}"
           f" | Persistent train workers {loader_config['train']['persistent_workers']}"
           f" | Prefetch {loader_config['train'].get('prefetch_factor', 'off')}", flush=True)
+    print(f"File I/O | Cache policy {getattr(args, 'file_cache_policy', 'normal')}"
+          " | RAM_proc = main process RSS; RAM_avl = Linux available memory", flush=True)
+    if getattr(args, "max_train_batches", None) is not None:
+        print(f"Smoke | At most {args.max_train_batches} training batches per epoch; not a full training epoch.", flush=True)
     sku_head = f"cosine (scale {cosine_scale:g})" if cosine_scale else "linear"
     print(f"SKU classifier | {sku_head}", flush=True)
     embedding_dim = model_config["embedding_dim"]
@@ -683,6 +699,8 @@ def train(
                      "backbone_lr": backbone_lr, "head_lr": head_lr,
                      "lr_scheduler": lr_scheduler_name, "min_lr_ratio": min_lr_ratio,
                      "loader": loader_config,
+                     "file_cache_policy": getattr(args, "file_cache_policy", "normal"),
+                     "max_train_batches": getattr(args, "max_train_batches", None),
                      "validate_every": args.validate_every, "selection_lighting": args.select_on},
     }
 
@@ -722,11 +740,13 @@ def train(
         losses = train_epoch(
             model, objective, train_loader, optimizer, scaler, device,
             progress_every=args.log_every, epoch_number=epoch_number, image_size=args.image_size,
+            max_batches=getattr(args, "max_train_batches", None),
         )
         losses["backbone_lr"] = epoch_backbone_lr
         losses["head_lr"] = epoch_head_lr
         losses["train_seconds"] = monotonic() - epoch_started
         losses["peak_cuda_allocated_bytes"] = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else 0
+        losses["host_memory"] = host_memory_snapshot()
         if scheduler is not None:
             scheduler.step()
         metrics = None

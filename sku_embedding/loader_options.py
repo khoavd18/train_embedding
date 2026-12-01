@@ -1,8 +1,12 @@
 """Bound DataLoader buffering without requiring CUDA or changing model losses."""
 import argparse
 
+from .file_io import FILE_CACHE_POLICIES
+
 
 def add_loader_options(parser, *, training=False):
+    parser.add_argument("--file-cache-policy", choices=FILE_CACHE_POLICIES, default="normal",
+                        help="Linux file-cache hint after hashing/decoding inputs; drop-after-read reduces cache retention at possible I/O cost.")
     parser.add_argument("--prefetch-factor", type=int, default=1,
                         help="Batches prefetched per worker; omitted from DataLoader when workers=0 (default: 1).")
     parser.add_argument("--pin-memory", action=argparse.BooleanOptionalAction, default=False,

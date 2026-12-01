@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .dataset import load_splits
 from .files import PROJECT_ROOT, sidecar_path
+from .host_memory import memory_log
 from .lighting import LED_AUG_PROFILES, load_lighting_labels, resolve_led_aug_profile
 from .loader_options import add_loader_options
 from .lr_schedule import DEFAULT_BACKBONE_LR, DEFAULT_HEAD_LR, DEFAULT_MIN_LR_RATIO, LR_SCHEDULERS
@@ -79,6 +80,8 @@ def main() -> None:
                              f"(default: {DEFAULT_MIN_LR_RATIO:g}).")
     parser.add_argument("--image-size", type=int, default=320, help="Square embedding input size in pixels (default: 320).")
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--max-train-batches", type=int,
+                        help="Limit batches per epoch for a resource smoke test; omit for actual training.")
     parser.add_argument("--workers", type=int, default=0)
     add_loader_options(parser, training=True)
     parser.add_argument("--seed", type=int, default=42)
@@ -88,6 +91,8 @@ def main() -> None:
     args._provided_cli_options = _provided_cli_options()
     if min(args.workers, args.eval_workers) < 0 or args.prefetch_factor < 1:
         parser.error("Workers must be nonnegative and --prefetch-factor must be positive.")
+    if args.max_train_batches is not None and args.max_train_batches < 1:
+        parser.error("--max-train-batches must be positive.")
 
     initialization_path = args.resume or args.finetune
     if initialization_path is not None:
@@ -148,18 +153,23 @@ def main() -> None:
         supervision = load_supervision(lookalike_path, keyword_path)
         if show_progress:
             print("Preflight | Scanning cropped_dataset, gallery and valid", flush=True)
+            print(memory_log("Before dataset scan"), flush=True)
         splits, report = load_splits(
             paths, load_lighting_labels(lighting_path),
             max_valid_sources_per_sku=args.max_valid_sources_per_sku, selection_lighting=args.select_on,
             file_progress_every=5_000 if show_progress else 0,
+            file_cache_policy=args.file_cache_policy,
         )
     except (OSError, ValueError) as error:
         parser.error(str(error))
     report["lighting_manifest"]["path"] = str(lighting_path) if lighting_path else None
     if not args.preflight:
+        if show_progress:
+            print(memory_log("After dataset scan"), flush=True)
         for warning in report.get("warnings", []):
             print(f"Warning | {warning}", flush=True)
     report["image_size"] = args.image_size
+    report["max_train_batches"] = args.max_train_batches
     report["loader"] = {"train_workers": args.workers, "eval_workers": args.eval_workers,
                         "prefetch_factor": args.prefetch_factor if args.workers else None,
                         "pin_memory": args.pin_memory, "persistent_train_workers": args.persistent_workers and args.workers > 0}

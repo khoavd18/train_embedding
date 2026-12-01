@@ -75,6 +75,7 @@ def main() -> None:
             paths, load_lighting_labels(lighting_path),
             max_valid_sources_per_sku=active_policy.get("max_sources_per_sku"),
             selection_lighting=active_policy.get("selection_lighting", "all"),
+            file_cache_policy=args.file_cache_policy,
         )
         lookalike_path = sidecar_path(None, args.config_dir, "lookalike_groups.json")
         supervision = load_supervision(lookalike_path, None)

@@ -312,8 +312,11 @@ bash scripts/run_server_train.sh train_baseline
 bash scripts/run_server_train.sh eval_full "$OUT_DIR/<run>/best_model.pth"
 ```
 
-`preflight` in JSON ra stdout, không train. `smoke` chạy một epoch trên server;
-metrics ghi `train_seconds` và `peak_cuda_allocated_bytes`, log có VRAM/ETA.
+`preflight` in JSON ra stdout, không train. `smoke` mở backbone và chạy tối đa
+50 batch train rồi đánh giá gallery/valid đã chọn; không phải một epoch đầy đủ
+hay kết quả chất lượng để deploy. `SMOKE_BATCHES` đổi giới hạn này. Scan chống
+trùng/lọt dữ liệu vẫn chạy đầy đủ. Metrics ghi `train_seconds`,
+`peak_cuda_allocated_bytes`, `host_memory`; log có VRAM/RAM/ETA.
 `train_full` và `train_baseline` chạy 25 epoch, 3 epoch đầu warm-up, sau đó
 cosine decay từ LR backbone 1e-4 / head 1e-3 tới 5% LR ban đầu. Recipe dùng
 `shelf_led` và consistency 0,2; đây là cấu hình thử nghiệm, chưa có bằng chứng
@@ -325,6 +328,7 @@ Không nạp checkpoint local khác mapping SKU trong recipe này.
 `RUN_NAME` tùy chọn để đặt tên run; mặc định tự tạo tên theo thời gian. `CONFIG_DIR`
 mặc định là repo. `DRY_RUN=1 bash scripts/run_server_train.sh train_full` chỉ in
 lệnh. `PYTHON` có thể là đường dẫn đầy đủ tới Python trong venv.
+`--max-train-batches` chỉ dùng để smoke/debug; `train_full` không có giới hạn này.
 
 `eval_full` bỏ giới hạn 3 nguồn/SKU, báo Overall và Lookalike Macro/Micro R@1/R@3/R@5.
 Gallery vẫn được lọc theo nguồn valid đang chấm. Vì một số valid ngoài view nhỏ có
@@ -354,13 +358,56 @@ gallery/valid khỏi worker train; worker đánh giá luôn nonpersistent để 
 ba pool cùng lúc. `--pin-memory` và `--persistent-workers` là các tùy chọn bật lại
 khi đã đo đủ RAM. Log và checkpoint ghi cấu hình loader thực tế.
 
+Launcher dùng `FILE_CACHE_POLICY=drop-after-read`: sau khi hash hoặc decode ảnh,
+gửi `POSIX_FADV_DONTNEED` cho **file vừa đọc**, không xả cache toàn hệ thống và
+không sửa/xóa file nguồn. Đây là yêu cầu best-effort tới kernel Linux, không phải
+giới hạn RAM hay bằng chứng nguyên nhân hết RAM. Có thể tăng I/O ở những lần đọc
+lại; `FILE_CACHE_POLICY=normal` giữ cache bình thường khi RAM đã đủ. CLI trực tiếp
+vẫn mặc định `normal`. Xem [Linux fadvise](https://man7.org/linux/man-pages/man2/posix_fadvise.2.html).
+
+VERIFIED bằng CPU tests: hash, tensor ảnh thường/LED và lựa chọn valid giống nhau
+giữa hai chế độ; loader một worker đọc được dual-view với prefetch 1. NOT TESTED:
+mức giảm RAM và tăng tốc trên RTX 5060 Ti/WSL của server.
+
+Preset khởi đầu cho **host 32 GB có nhiều ứng dụng Windows đang mở** là WSL tối đa
+12 GB, swap 8 GB, autoMemoryReclaim `dropCache`. Đây là cấu hình đề xuất, không
+đảm bảo hết OOM nếu tiến trình đang dùng vượt giới hạn. Script sau backup file
+cũ và chỉ sửa ba giá trị, giữ các thiết lập khác; không tự dừng WSL. Script từ
+chối preset để lại dưới 8 GB cho Windows. Giới hạn áp dụng chung cho mọi distro
+WSL2, xem [Microsoft WSL settings](https://learn.microsoft.com/en-us/windows/wsl/wsl-config).
+
+Sau khi Ctrl+C dừng train và lưu công việc, chạy từ Ubuntu:
+
+```bash
+cd ~/train_embedding_server
+git pull --ff-only
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w "$PWD/scripts/configure_wsl_memory.ps1")" -MemoryGB 12 -SwapGB 8
+```
+
+Thoát Docker Desktop nếu không dùng, lưu/dừng các tác vụ WSL khác, rồi chạy
+`wsl.exe --shutdown` và mở lại Ubuntu. Lệnh này dừng tất cả distro WSL.
+Trong Ubuntu vừa mở:
+
 ```bash
 git pull --ff-only
+conda activate d2
+export PYTHON="$CONDA_PREFIX/bin/python"
 export DATA_ROOT=/home/pot/sku_detection_project
-export BATCH_SIZE=32 WORKERS=0 EVAL_WORKERS=0 PREFETCH_FACTOR=1
-bash scripts/run_server_train.sh smoke
+export OUT_DIR=/home/pot/train_embedding/runs
+export BATCH_SIZE=32 WORKERS=1 EVAL_WORKERS=0 PREFETCH_FACTOR=1
+export FILE_CACHE_POLICY=drop-after-read
 free -h
+bash scripts/run_server_train.sh smoke && bash scripts/run_server_train.sh train_full
 ```
+
+Một worker cho phép chuẩn bị batch trong lúc GPU xử lý batch trước; prefetch 1
+giới hạn hàng đợi và eval vẫn 0 worker. Batch 32 tạo 64 view với `shelf_led`.
+Chưa tăng batch 64 trước khi đo RAM/VRAM ở giai đoạn mở backbone.
+`RAM_proc` là RSS của **tiến trình chính**, không cộng worker; `RAM_avl` là
+`MemAvailable` của Linux, đã tính phần cache có thể thu hồi. Các cột hiện `-`
+trên hệ điều hành không cung cấp `/proc`. Chỉ số Windows Task Manager và VRAM
+không thay thế hai số này. Đo RAM Windows cùng lúc; nếu vẫn tăng tới gần cạn,
+dừng và lấy `free -h`, `vmstat 1 5`, `ps -eo pid,comm,rss --sort=-rss | head -n 15`.
 
 Đóng Docker Desktop nếu không dùng trong lúc train. Phân biệt RAM `used`, cache,
 `available` trong `free -h`, swap và OOM trong kernel log; phần trăm RAM Windows
