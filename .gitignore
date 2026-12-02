@@ -18,6 +18,7 @@ __pycache__/
 /preflight*.json
 /outputs/
 /verification/
+/embedding_export_*/
 
 .env
 .env.*

@@ -418,6 +418,41 @@ mô hình chỉ từ số bước cập nhật trên hai bộ dữ liệu khác 
 
 ## Kết quả
 
+Để xây gallery mới và `brand_index.pt` từ checkpoint đã chọn, dùng
+`build_gallery_index.py`. Công cụ chỉ chạy inference, không cập nhật trọng số và
+không sửa dữ liệu nguồn. Đầu vào là manifest reference đã duyệt với các trường
+`path`, `sku`, `sha256`, `family_id`, `origin`, cùng brand map theo mã SKU.
+
+```bash
+python -B build_gallery_index.py \
+  --checkpoint /path/to/best_model.pth \
+  --references /path/to/approved_references.json \
+  --brand-map /path/to/sku_brands.json \
+  --query-manifest /path/to/held_out_queries.json \
+  --output-dir /path/to/new_gallery_version \
+  --device cpu --batch-size 16
+```
+
+Output phải là thư mục mới. Mặc định yêu cầu đủ SKU của checkpoint, kiểm tra SHA,
+loại ảnh trùng cùng SKU và từ chối ảnh trùng khác nhãn/ảnh query hoặc nguồn chụp
+đã khai báo trùng query. `--excluded-sha256` nhận JSON list hash lỗi đã biết.
+Ảnh được copy sang tên ngắn theo SHA trong `gallery/<SKU>/`, giữ nguyên nguồn;
+`--no-copy-images` chỉ tham chiếu đường dẫn ảnh đang có.
+
+Bộ index gồm `embeddings.npy` float32 chuẩn hóa L2, `metadata.jsonl`,
+`gallery_manifest.json` và `brand_index.pt`. File `.pt` **chỉ chứa** mapping
+brand → tensor int64 chỉ số hàng tương ứng trong embeddings, không chứa trọng
+số model. Luôn dùng nguyên bộ với đúng checkpoint và preprocessing ghi trong
+manifest. Cosine không phải xác suất đã hiệu chỉnh.
+
+Catalog/mapping trong bundle là snapshot thực nghiệm được suy ra từ checkpoint
+và brand map, không tự thay thế catalog chính thức của app. Manifest đánh dấu
+`experimental_requires_runtime_catalog_alignment`. Runtime cần đối chiếu phiên
+bản model, catalog, mapping và preprocessing trước khi nhận bộ mới. Đổi từ
+checkpoint 459 sang 472 SKU không được thực hiện chỉ bằng thay file `.pt`.
+Giữ index, ảnh và manifest riêng tư ngoài Git; thư mục import `embedding_export_*`
+và `verification/` được bỏ qua.
+
 Mỗi run tạo một thư mục trong `runs/`.
 
 | Tệp | Nội dung |
